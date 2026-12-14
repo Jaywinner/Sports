@@ -5,6 +5,30 @@ writes a two-host argument, voices it with two distinct AI voices, and renders a
 "leaked phone footage" debate for YouTube plus a vertical Short of the spiciest
 exchange. It runs on free GitHub Actions, Netlify or Render.
 
+## The look
+
+The show is a studio, not a mood. A lit back wall falls off to black at the
+top, a floor plane sits in perspective, and a desk carries two mic stations.
+Whichever mic is speaking gets a rim light in that host's colour; the other
+stays cold. Nothing pretends to be a person.
+
+Everything with words on it -- wordmark, topic, segment label, captions,
+progress -- is drawn in a screen-space layer above the set. Camera moves
+therefore can never crop the typography, which is what broke the earlier
+version when the topic was painted onto the wall.
+
+Captions shrink to fit rather than clip: a turn never loses half a sentence.
+The vertical Short centres the speaking mic and uses larger type with up to
+three lines.
+
+## Audio
+
+One master chain, shared by the studio and the daily pipeline:
+high-pass at 80 Hz, a cut at 260 Hz to clear mud, presence at 3 kHz, a de-ess
+at 6.5 kHz, light compression, then two-pass loudness to -14 LUFS with a
+residual trim and a quiet room bed. QC fails an episode more than 1.5 LU off
+target, because a quiet upload is a delivery fault rather than a taste call.
+
 ## Two ways to run it
 
 **The studio (recommended).** A modular engine with human approval points:
@@ -134,7 +158,7 @@ pip install -r pipeline/requirements.txt
 python pipeline/run.py                 # needs network for RSS
 python scripts/generate_debate_audio.py # needs ffmpeg + GEMINI_API_KEY (Gemini TTS only)
 cd remotion && npm ci
-npx remotion render src/index.jsx UKSportDebate out/debate.mp4 --props=../output/debate-props.json
+npx remotion render src/index.jsx OTRStudio out/debate.mp4 --props=../output/debate-props.json
 ```
 
 ## Limitations

@@ -34,8 +34,8 @@ python scripts/generate_debate_audio.py
 
 # Remotion
 cd remotion && npm ci
-npx remotion render src/index.jsx UKSportDebate out/uk-sport-landscape.mp4 --props=../output/debate-props.json
-npx remotion render src/index.jsx UKSportDebateShort out/uk-sport-vertical.mp4 --props=../output/debate-short-props.json
+npx remotion render src/index.jsx OTRStudio out/uk-sport-landscape.mp4 --props=../output/debate-props.json
+npx remotion render src/index.jsx OTRStudioShort out/uk-sport-vertical.mp4 --props=../output/debate-short-props.json
 npx remotion still src/index.jsx UKSportThumbLandscape out/thumb.jpg --props=../output/debate-props.json
 ```
 
@@ -133,3 +133,19 @@ still use `a`/`b`, mapped in `engine/render.py`.
   perspective, plus a slow camera push. No footage, no licence risk, no stills.
 - `assets.for_timeline` attaches real clips to b-roll scenes when a provider key
   exists; with no key the scenes stay graphic and nothing fails.
+
+## Studio design rules (2026-12)
+
+- Set and type are separate layers. The set never contains a word; all
+  typography lives above the camera transform. Painting the topic onto the
+  wall looked fine in a wide shot and cropped badly on every push-in.
+- No simulated people. Ellipse silhouettes read as clip-art ghosts; two mic
+  stations with rim lights carry the same information honestly.
+- One accent at a time. The frame is lit by the speaking host's colour; four
+  competing accents was the old problem.
+- Captions fit, they do not clip. Sizes step down before a line is dropped.
+- Vertical is a crop, not a redesign: centre the speaking mic, no zoom, larger
+  type, three lines.
+- Audio is mastered once, in `engine/voice.master`, and reused everywhere.
+  `scripts/generate_debate_audio.py` delegates to it so the two paths cannot
+  drift. Target -14 LUFS, -1.5 dBTP; QC enforces it.
