@@ -446,7 +446,9 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
   // the centre and skip the zoom, since the crop is already tight.
   const speakerX = seg?.speaker === "b" ? 1360 : 560;
   const camScale = vertical ? 1 : cam.scale;
-  const camShift = vertical ? 960 - speakerX : -cam.x * SET_W;
+  // Positive shot x means "bring the left-hand mic towards centre", so the set
+  // moves the same way as the value rather than against it.
+  const camShift = vertical ? 960 - speakerX : cam.x * SET_W;
   const tint = seg ? speakerColour(seg.speaker) : C.accent;
 
   const isCard = seg && (seg.kind === "cold_open" || seg.kind === "outro");

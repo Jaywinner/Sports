@@ -304,7 +304,7 @@ def fallback_script(stories):
     ]
     turns = [{"speaker": sp, "text": tx, "stage": st} for sp, tx, st in beats]
     return {
-        "title": h1[:70],
+        "title": _headline(h1, 70),
         "topic": h1,
         "cold_open": {"speaker": "a", "text": f"{h1}. And I am already angry about it."},
         "turns": turns,
