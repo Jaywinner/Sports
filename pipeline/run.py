@@ -435,6 +435,17 @@ def normalise(raw, stories):
     if not isinstance(raw, dict):
         return fallback_script(stories)
 
+    def speaker_of(value, index):
+        """Models label speakers inconsistently: a/b, 1/2, Danny/Marcus, or
+        nothing at all. Anything unrecognised alternates so the two hosts still
+        trade lines instead of one of them talking to himself for 20 turns."""
+        key = re.sub(r"[\s_-]+", " ", str(value or "").strip().lower())
+        if key in {"a", "1", "danny", "host a", "host 1"}:
+            return "a"
+        if key in {"b", "2", "marcus", "host b", "host 2"}:
+            return "b"
+        return "a" if index % 2 == 0 else "b"
+
     def turn_list(items, limit):
         out = []
         for item in items or []:
@@ -443,8 +454,7 @@ def normalise(raw, stories):
             text = clean(item.get("text"), 600)
             if not text:
                 continue
-            speaker = item.get("speaker")
-            speaker = speaker if speaker in {"a", "b"} else "a"
+            speaker = speaker_of(item.get("speaker"), len(out))
             stage = str(item.get("stage") or "").strip().lower()
             if stage not in {"", "laugh", "scoff", "sigh", "interrupt"}:
                 stage = ""
@@ -473,13 +483,13 @@ def normalise(raw, stories):
         "date": datetime.now(timezone.utc).date().isoformat(),
         "hosts": HOSTS,
         "cold_open": {
-            "speaker": cold.get("speaker") if cold.get("speaker") in {"a", "b"} else "a",
+            "speaker": speaker_of(cold.get("speaker"), 0),
             "text": cold_text,
             "stage": "",
         },
         "turns": turns,
         "outro": {
-            "speaker": outro.get("speaker") if outro.get("speaker") in {"a", "b"} else "b",
+            "speaker": speaker_of(outro.get("speaker"), len(turns)),
             "text": outro_text,
             "stage": "",
         },
