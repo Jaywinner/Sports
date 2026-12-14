@@ -57,6 +57,11 @@ try:
     MIN_INTERVAL = float(os.environ.get("GEMINI_TTS_MIN_INTERVAL", "21"))
 except ValueError:
     MIN_INTERVAL = 21.0
+MODE = (os.environ.get("DEBATE_TTS_MODE") or "chunked").strip().lower()
+try:
+    CHUNK_TURNS = max(1, int(os.environ.get("DEBATE_CHUNK_TURNS", "4")))
+except ValueError:
+    CHUNK_TURNS = 4
 
 PHONE_FX = os.environ.get("DEBATE_PHONE_FX", "true").strip().lower() not in {
     "0",
@@ -165,16 +170,7 @@ def _retry_delay(response, attempt):
     return min(90.0, max(MIN_INTERVAL, 6.0 * (2 ** attempt)))
 
 
-def tts_gemini(text, voice, style, target):
-    body = {
-        "contents": [{"parts": [{"text": f"{style}\n\nSay exactly this:\n{text}"}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}
-            },
-        },
-    }
+def _tts_request(body, target):
     attempts = 6
     for attempt in range(attempts):
         _pace()
@@ -197,6 +193,48 @@ def tts_gemini(text, voice, style, target):
             raise TTSQuotaError(response.text[:300])
         raise RuntimeError(f"TTS {response.status_code}: {response.text[:200]}")
     raise TTSQuotaError("TTS retries exhausted")
+
+
+def tts_gemini(text, voice, style, target):
+    body = {
+        "contents": [{"parts": [{"text": f"{style}\n\nSay exactly this:\n{text}"}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}
+            },
+        },
+    }
+    return _tts_request(body, target)
+
+
+def tts_gemini_multi(transcript, target):
+    """One call, both voices, natural overlap. Far fewer requests than per-turn."""
+    body = {
+        "contents": [{"parts": [{"text": transcript}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "multiSpeakerVoiceConfig": {
+                    "speakerVoiceConfigs": [
+                        {
+                            "speaker": "Danny",
+                            "voiceConfig": {
+                                "prebuiltVoiceConfig": {"voiceName": VOICE_A}
+                            },
+                        },
+                        {
+                            "speaker": "Marcus",
+                            "voiceConfig": {
+                                "prebuiltVoiceConfig": {"voiceName": VOICE_B}
+                            },
+                        },
+                    ]
+                }
+            },
+        },
+    }
+    return _tts_request(body, target)
 
 
 def tts_edge(text, voice, target):
@@ -376,6 +414,90 @@ def synth_format(script, fmt, provider):
     log(f"[{fmt}] {len(timings)} segments -> {mp3.name} ({payload['total']}s)")
 
 
+STAGE_TAG = {
+    "laugh": "(laughing) ",
+    "scoff": "(scoffs) ",
+    "sigh": "(sighs) ",
+    "interrupt": "(interrupting) ",
+}
+MULTI_STYLE = (
+    "A tense, funny British sports argument in a pub between Danny, a loud "
+    "firebrand, and Marcus, a smug analyst. They interrupt each other and laugh "
+    "at each other. Natural, fast, overlapping speech with real reactions. Read "
+    "only the lines below, never the stage directions aloud."
+)
+
+
+def synth_format_chunked(script, fmt, provider):
+    """Both voices per call. ~4 turns a request, so a full episode is a handful
+    of calls instead of forty. Per-turn timings are estimated by text length."""
+    workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"debate-{fmt}-"))
+    plan = build_plan(script)
+    chunks = [plan[i : i + CHUNK_TURNS] for i in range(0, len(plan), CHUNK_TURNS)]
+    clips, timings = [], []
+    cursor = 0.0
+    for ci, chunk in enumerate(chunks):
+        lines = []
+        for item in chunk:
+            speaker = item.get("speaker") if item.get("speaker") in {"a", "b"} else "a"
+            name = "Danny" if speaker == "a" else "Marcus"
+            stage = str(item.get("stage") or "").strip().lower()
+            lines.append(f"{name}: {STAGE_TAG.get(stage, '')}{item.get('text', '')}")
+        transcript = MULTI_STYLE + "\n\n" + "\n".join(lines)
+
+        target = workdir / f"chunk{ci:02d}.wav"
+        tts_gemini_multi(transcript, target)
+        norm = normalise(target, workdir / f"chunk{ci:02d}-norm.wav")
+        dur = duration(norm)
+
+        weights = []
+        for item in chunk:
+            weight = max(1, len(item.get("text") or ""))
+            if str(item.get("stage") or "").strip():
+                weight += 6
+            weights.append(weight)
+        total_weight = sum(weights) or 1
+
+        offset = cursor
+        for item, weight in zip(chunk, weights):
+            seg_dur = dur * (weight / total_weight)
+            speaker = item.get("speaker") if item.get("speaker") in {"a", "b"} else "a"
+            timings.append(
+                {
+                    "kind": item["kind"],
+                    "speaker": speaker,
+                    "stage": str(item.get("stage") or "").strip().lower(),
+                    "start": round(offset, 3),
+                    "duration": round(seg_dur, 3),
+                    "text": item.get("text", ""),
+                }
+            )
+            offset += seg_dur
+
+        clips.append((norm, cursor))
+        cursor += dur + TURN_GAP
+
+    mp3 = PUBLIC / f"narration-{fmt}.mp3"
+    mix(clips, cursor + 0.4, mp3)
+
+    payload = {
+        "format": fmt,
+        "provider": provider,
+        "total": round(duration(mp3), 3),
+        "segments": timings,
+    }
+    (PUBLIC / f"narration-timings-{fmt}.json").write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    log(f"[{fmt}] {len(timings)} segments in {len(chunks)} chunks -> {mp3.name} ({payload['total']}s)")
+
+
+def synth(script_obj, fmt, provider):
+    if provider == "gemini" and MODE == "chunked":
+        return synth_format_chunked(script_obj, fmt, provider)
+    return synth_format(script_obj, fmt, provider)
+
+
 def main():
     require("ffmpeg")
     require("ffprobe")
@@ -393,7 +515,7 @@ def main():
     while True:
         try:
             for fmt, script_obj in jobs:
-                synth_format(script_obj, fmt, provider)
+                synth(script_obj, fmt, provider)
             break
         except TTSQuotaError as exc:
             if provider == "edge":
