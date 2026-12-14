@@ -267,38 +267,54 @@ spiciest exchange only). short_turns must stand alone without the cold open."""
 
 
 def fallback_script(stories):
-    """No-Gemini path. Still a debate, built from headlines only."""
-    headlines = [s["title"] for s in stories[:4]] or ["No sport stories found today."]
-    turns = []
-    for index, headline in enumerate(headlines):
-        speaker = "a" if index % 2 == 0 else "b"
-        turns.append(
-            {
-                "speaker": speaker,
-                "text": f"Right, {headline.rstrip('.')}. Tell me I'm wrong.",
-                "stage": "",
-            }
-        )
-        other = "b" if speaker == "a" else "a"
-        turns.append(
-            {
-                "speaker": other,
-                "text": "You are wrong, but go on then.",
-                "stage": "laugh" if index == 0 else "",
-            }
-        )
+    """No-Gemini path. Still a real argument, built from headlines only.
+
+    Deliberately opinionated about the stories but never states facts beyond the
+    headline, so it cannot invent a score, quote or transfer.
+    """
+    heads = []
+    for story in stories:
+        title = (story.get("title") or "").strip().rstrip(".")
+        if title and title not in heads:
+            heads.append(title)
+        if len(heads) == 4:
+            break
+    if not heads:
+        heads = ["No sport stories found today"]
+    h1 = heads[0]
+    h2 = heads[1] if len(heads) > 1 else h1
+    h3 = heads[2] if len(heads) > 2 else h1
+    h4 = heads[3] if len(heads) > 3 else h2
+
+    beats = [
+        ("a", f"Right, {h1}. And I'm telling you now, that is a scandal.", ""),
+        ("b", f"A scandal? It's a headline, Danny. {h2} is the actual story.", ""),
+        ("a", f"Don't you dare change the subject. {h1} — who takes responsibility?", "interrupt"),
+        ("b", "Responsibility? You want a head on a plate every single week.", "laugh"),
+        ("a", f"{h3}. Explain that one away then.", ""),
+        ("b", "Easy. Context. Something you have never once used.", "scoff"),
+        ("a", "Context is what people say when they have got no answer.", "interrupt"),
+        ("b", f"Fine. Then answer me this: {h4}. Where is the outrage for that?", ""),
+        ("a", "There is outrage. You are just not listening.", ""),
+        ("b", "I am listening. All I hear is volume.", "laugh"),
+        ("a", f"{h1} again, and I will say it slower so you can follow.", "interrupt"),
+        ("b", "Say it as slow as you like. You are still wrong.", "scoff"),
+        ("a", f"{h2}. That is the one that actually matters.", ""),
+        ("b", "Now we agree on something. Do not let it become a habit.", "laugh"),
+    ]
+    turns = [{"speaker": sp, "text": tx, "stage": st} for sp, tx, st in beats]
     return {
-        "title": headlines[0][:70],
-        "topic": headlines[0],
-        "cold_open": {"speaker": "a", "text": headlines[0]},
+        "title": h1[:70],
+        "topic": h1,
+        "cold_open": {"speaker": "a", "text": f"{h1}. And I am already angry about it."},
         "turns": turns,
         "outro": {
             "speaker": "b",
-            "text": "That's your lot. Tell us who's right in the comments.",
+            "text": "That's your lot. Tell us who is wrong in the comments.",
         },
         "short_turns": turns[:6],
-        "youtube_title": f"{BRAND}: {headlines[0][:60]}",
-        "short_youtube_title": f"{headlines[0][:40]} #Shorts",
+        "youtube_title": f"{BRAND}: {h1[:60]}",
+        "short_youtube_title": f"{h1[:40]} #Shorts",
         "thumbnail_text": "HE'S WRONG",
         "comment_question": "Who's right? Danny or Marcus?",
     }
@@ -318,32 +334,44 @@ def gemini_models():
 
 def call_gemini(prompt):
     url = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    body = {
+    base = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "temperature": 0.95,
             "responseMimeType": "application/json",
+            "maxOutputTokens": 4096,
         },
     }
     for model in gemini_models():
-        try:
-            response = requests.post(
-                url.format(model=model),
-                headers={
-                    "x-goog-api-key": GEMINI,
-                    "Content-Type": "application/json",
-                },
-                json=body,
-                timeout=120,
-            )
+        for with_thinking_off in (True, False):
+            body = json.loads(json.dumps(base))
+            if with_thinking_off:
+                body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+            try:
+                response = requests.post(
+                    url.format(model=model),
+                    headers={
+                        "x-goog-api-key": GEMINI,
+                        "Content-Type": "application/json",
+                    },
+                    json=body,
+                    timeout=240,
+                )
+            except Exception as exc:  # noqa: BLE001
+                print(f"[gemini] {model} failed: {exc}")
+                break
+            if response.status_code == 400 and with_thinking_off:
+                continue
             if response.status_code >= 400:
                 print(f"[gemini] {model} -> {response.status_code}")
-                continue
-            data = response.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            return json.loads(strip_fences(text))
-        except Exception as exc:  # noqa: BLE001
-            print(f"[gemini] {model} failed: {exc}")
+                break
+            try:
+                data = response.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
+                return json.loads(strip_fences(text))
+            except Exception as exc:  # noqa: BLE001
+                print(f"[gemini] {model} parse failed: {exc}")
+                break
     return None
 
 

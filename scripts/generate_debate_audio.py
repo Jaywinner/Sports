@@ -182,7 +182,11 @@ def _tts_request(body, target):
         )
         if response.status_code < 400:
             data = response.json()
-            inline = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+            try:
+                inline = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+            except (KeyError, IndexError) as exc:
+                reason = (data.get("candidates") or [{}])[0].get("finishReason")
+                raise RuntimeError(f"TTS returned no audio (finishReason={reason})") from exc
             return save_inline(inline, target)
         if response.status_code in (429, 500, 502, 503, 504) and attempt < attempts - 1:
             delay = _retry_delay(response, attempt)
