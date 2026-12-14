@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-49293969940",
-    "title": "KANE’S PIPE DREAMS AND STONES’ ITALIAN NIGHTMARE · Landscape · 14 December 2026, 13:55 UTC",
+    "id": "uk-sport-landscape-49352311001",
+    "title": "VAR is Killing the Beautiful Game · Landscape · 14 December 2026, 17:59 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-14T13:55:42+00:00",
+    "created_at": "2026-12-14T17:59:44+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-49293969940.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-49352311001.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=49293969940"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=49352311001"
   },
   {
-    "id": "uk-sport-vertical-49293969940",
-    "title": "KANE’S PIPE DREAMS AND STONES’ ITALIAN NIGHTMARE · Short · 14 December 2026, 13:55 UTC",
+    "id": "uk-sport-vertical-49352311001",
+    "title": "VAR is Killing the Beautiful Game · Short · 14 December 2026, 17:59 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-14T13:55:42+00:00",
+    "created_at": "2026-12-14T17:59:44+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-49293969940.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-49352311001.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=49293969940"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=49352311001"
   }
 ]
