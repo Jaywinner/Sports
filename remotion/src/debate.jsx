@@ -211,6 +211,162 @@ function Room({frame, width, height, vertical}) {
   );
 }
 
+
+// A moving stadium at night: pylons flare, the crowd drifts, mown grass slides
+// under the camera. Built in Remotion so it needs no footage and carries no
+// licence risk, but the frame is never still.
+function StadiumBackdrop({frame, width, height, tint}) {
+  const t = frame / 30;
+  const crowdScroll = (t * 14) % 100;
+  const pitchScroll = (t * 8) % 160;
+  const flare = 0.82 + 0.18 * Math.sin(t / 3.2);
+
+  return (
+    <AbsoluteFill style={{backgroundColor: "#04060a", overflow: "hidden"}}>
+      <AbsoluteFill
+        style={{
+          background:
+            "linear-gradient(180deg,#04060c 0%,#0b1524 46%,#0a1a12 68%,#06100a 100%)",
+        }}
+      />
+
+      {/* floodlight beams raking down from the pylons */}
+      {[0, 1, 2, 3].map((i) => {
+        const x = [10, 33, 67, 90][i];
+        const sway = Math.sin(t / 5 + i) * 7;
+        return (
+          <div
+            key={`beam-${i}`}
+            style={{
+              position: "absolute",
+              top: "-12%",
+              left: `${x}%`,
+              width: width * 0.42,
+              height: height * 1.35,
+              marginLeft: -width * 0.21,
+              transform: `rotate(${(i - 1.5) * 9 + sway}deg)`,
+              background: `conic-gradient(from 168deg at 50% 0%, transparent 0deg, ${tint}66 5deg, transparent 16deg)`,
+              filter: "blur(22px)",
+              opacity: 0.65,
+            }}
+          />
+        );
+      })}
+
+      {/* pylon heads */}
+      {[0, 1, 2, 3].map((i) => {
+        const x = [10, 33, 67, 90][i];
+        return (
+          <div
+            key={`pylon-${i}`}
+            style={{
+              position: "absolute",
+              top: "12%",
+              left: `${x}%`,
+              width: width * 0.055,
+              height: width * 0.02,
+              marginLeft: -width * 0.0275,
+              borderRadius: 4,
+              background:
+                "linear-gradient(180deg, rgba(255,255,255,1), rgba(255,246,214,0.5))",
+              boxShadow: `0 0 60px 14px ${tint}55, 0 0 140px 40px rgba(255,255,255,0.12)`,
+              filter: "blur(1.5px)",
+              opacity: flare,
+            }}
+          />
+        );
+      })}
+
+      {/* upper stand: tier lines and a drifting crowd */}
+      <div
+        style={{
+          position: "absolute",
+          left: "-4%",
+          right: "-4%",
+          top: "26%",
+          height: "26%",
+          background:
+            "linear-gradient(180deg, rgba(12,18,30,0.96), rgba(6,10,16,0.99))",
+          borderTop: "1px solid rgba(255,255,255,0.06)",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 26px)",
+            opacity: 0.7,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage:
+              "radial-gradient(circle at 50% 50%, rgba(255,244,214,0.55) 1.6px, transparent 2.4px)",
+            backgroundSize: "19px 15px",
+            backgroundPosition: `${crowdScroll}px ${Math.sin(t / 7) * 3}px`,
+            opacity: 0.22,
+          }}
+        />
+      </div>
+
+      {/* pitch in perspective: stripes, touchline, centre circle */}
+      <div
+        style={{
+          position: "absolute",
+          left: "-12%",
+          right: "-12%",
+          bottom: 0,
+          height: "50%",
+          backgroundColor: "#0f2a19",
+          backgroundImage:
+            "repeating-linear-gradient(90deg, rgba(255,255,255,0.055) 0px, rgba(255,255,255,0.055) 78px, transparent 78px, transparent 156px)",
+          backgroundPosition: `${pitchScroll}px 0`,
+          transform: "perspective(760px) rotateX(60deg)",
+          transformOrigin: "top center",
+          filter: "blur(0.6px) brightness(0.92)",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: "8%",
+            right: "8%",
+            top: "14%",
+            bottom: "6%",
+            border: "3px solid rgba(255,255,255,0.22)",
+            borderRadius: 4,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "64%",
+            width: "26%",
+            height: "40%",
+            marginLeft: "-13%",
+            marginTop: "-20%",
+            border: "3px solid rgba(255,255,255,0.20)",
+            borderRadius: "50%",
+          }}
+        />
+      </div>
+
+      {/* haze catching the lights */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(55% 34% at ${32 + Math.sin(t / 9) * 8}% 30%, ${tint}33 0%, transparent 72%)`,
+        }}
+      />
+    </AbsoluteFill>
+  );
+}
+
 function Grain({frame}) {
   const x = Math.floor(random(`gx${frame}`) * 320);
   const y = Math.floor(random(`gy${frame}`) * 320);
@@ -500,6 +656,19 @@ export function Debate({script, format, segments, audioAvailable}) {
   const hunting = random(`hunt${huntSeed}`) > 0.84;
   const focusBlur = hunting ? 1.4 + random(`fb${huntSeed}`) * 1.2 : 0;
 
+  // Cut between the room and the stadium every few seconds so the video is
+  // never one static shot. Crossfaded, never a hard jump.
+  const sceneSeconds = 7.2;
+  const cycle = sceneSeconds * 2;
+  const phase = seconds % cycle;
+  const stadiumOpacity = interpolate(
+    phase,
+    [sceneSeconds - 0.6, sceneSeconds + 0.3, cycle - 0.6, cycle],
+    [0, 1, 1, 0],
+    {extrapolateLeft: "clamp", extrapolateRight: "clamp"}
+  );
+  const push = 1.05 + Math.min(seconds, 90) * 0.0012;
+
   return (
     <AbsoluteFill style={{backgroundColor: INK, ...fontStyle}}>
       <FontLoader />
@@ -507,11 +676,21 @@ export function Debate({script, format, segments, audioAvailable}) {
 
       <AbsoluteFill
         style={{
-          transform: `translate(${driftX}px, ${driftY}px) rotate(${rot}deg) scale(1.05)`,
+          transform: `translate(${driftX}px, ${driftY}px) rotate(${rot}deg) scale(${push})`,
           filter: `blur(${focusBlur}px) saturate(0.9) contrast(1.06)`,
         }}
       >
-        <Room frame={frame} width={width} height={height} vertical={vertical} />
+        <AbsoluteFill style={{opacity: stadiumOpacity}}>
+          <StadiumBackdrop
+            frame={frame}
+            width={width}
+            height={height}
+            tint={HOST_COLOR[active?.speaker] || SODIUM}
+          />
+        </AbsoluteFill>
+        <AbsoluteFill style={{opacity: 1 - stadiumOpacity}}>
+          <Room frame={frame} width={width} height={height} vertical={vertical} />
+        </AbsoluteFill>
       </AbsoluteFill>
 
       <Vignette />

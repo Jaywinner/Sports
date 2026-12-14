@@ -7,6 +7,7 @@ Every download writes a licence record next to the cache.
 
 import datetime
 import hashlib
+import re
 import json
 import pathlib
 
@@ -16,6 +17,8 @@ from . import config
 
 PEXELS_SEARCH = "https://api.pexels.com/videos/search"
 PIXABAY_SEARCH = "https://pixabay.com/api/videos/"
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+USER_AGENT = "OFFTHERECORDStudio/1.0 (+https://github.com/Jaywinner/Sports)"
 
 
 def cache_dir():
@@ -96,10 +99,67 @@ def search_pixabay(query, key, per_page=5, min_width=1280):
     return out
 
 
+def _strip_html(value):
+    return re.sub(r"<[^>]+>", "", str(value or "")).strip()
+
+
+def search_wikimedia(query, limit=8, min_width=1280):
+    """Keyless, licensed footage. Commons has no key and no quota to run out."""
+    response = requests.get(
+        COMMONS_API,
+        headers={"User-Agent": USER_AGENT},
+        params={
+            "action": "query",
+            "generator": "search",
+            "gsrsearch": f"filetype:video {query}",
+            "gsrnamespace": 6,
+            "gsrlimit": limit,
+            "prop": "imageinfo",
+            "iiprop": "url|size|mime|extmetadata",
+            "format": "json",
+        },
+        timeout=30,
+    )
+    if response.status_code >= 400:
+        return []
+    pages = ((response.json().get("query") or {}).get("pages") or {}).values()
+    out = []
+    for page in pages:
+        info = (page.get("imageinfo") or [{}])[0]
+        if not str(info.get("mime", "")).startswith("video/"):
+            continue
+        width = info.get("width") or 0
+        if width < min_width:
+            continue
+        meta = info.get("extmetadata") or {}
+        licence = _strip_html((meta.get("LicenseShortName") or {}).get("value")) or "unknown"
+        artist = _strip_html((meta.get("Artist") or {}).get("value")) or "unknown"
+        out.append(
+            {
+                "provider": "wikimedia",
+                "id": page.get("pageid"),
+                "url": info.get("url"),
+                "width": width,
+                "height": info.get("height"),
+                "creator": artist,
+                "page": f"https://commons.wikimedia.org/?curid={page.get('pageid')}",
+                "query": query,
+                "licence": licence,
+                "attribution_required": not licence.upper().startswith("CC0"),
+            }
+        )
+    # Prefer the smallest file that still clears the resolution floor: 4K clips
+    # are 100MB+ and add nothing once cropped into a 1080p frame.
+    out.sort(key=lambda c: c["width"])
+    return out[:limit]
+
+
 def search(query, settings=None):
     settings = settings or config.settings()
     assets = settings["assets"]
     results = []
+    if assets.get("wikimedia", True):
+        results += search_wikimedia(query, min_width=assets["min_width"])
     if assets.get("pexels_key"):
         results += search_pexels(query, assets["pexels_key"], min_width=assets["min_width"])
     if assets.get("pixabay_key"):
@@ -143,6 +203,31 @@ def download(candidate, settings=None):
     return target
 
 
+def attribution_for(candidate):
+    if not candidate.get("attribution_required"):
+        return ""
+    return (
+        f"{candidate.get('creator') or 'Unknown'} / Wikimedia Commons "
+        f"({candidate.get('licence', 'unknown')})"
+    )
+
+
+def attribution_lines():
+    """Credit lines for the video description. Empty when nothing needs credit."""
+    path = licence_path()
+    if not path.exists():
+        return []
+    seen, lines = set(), []
+    for entry in json.loads(path.read_text(encoding="utf-8")):
+        if not entry.get("attribution_required"):
+            continue
+        line = entry.get("attribution") or ""
+        if line and line not in seen:
+            seen.add(line)
+            lines.append(line)
+    return lines
+
+
 def for_timeline(plan, settings=None):
     """Attach footage to b-roll scenes. No key means the scenes stay graphic."""
     settings = settings or config.settings()
@@ -170,6 +255,7 @@ def for_timeline(plan, settings=None):
 def availability():
     assets = config.settings()["assets"]
     return {
+        "wikimedia": True,
         "pexels": bool(assets.get("pexels_key")),
         "pixabay": bool(assets.get("pixabay_key")),
         "cache": str(config.ROOT / assets["cache_dir"]),

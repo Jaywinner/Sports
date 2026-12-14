@@ -53,9 +53,11 @@ and both are the only implementations.
   turn annotated with speaker and style, so the model handles turn-taking,
   cross-talk and laughter. `scripts/generate_debate_audio.py` is the daily
   pipeline's thin entry point onto the same engine.
-- Remotion renders the debate as a dim-room, handheld, timestamped "leak" with
-  burned-in captions and live speaker plates. No faces, no lip-sync, no uncanny
-  valley.
+- Remotion renders the debate as a handheld, timestamped "leak" with burned-in
+  captions and live speaker plates, and cuts every few seconds between the room
+  and a moving stadium built entirely in Remotion: sweeping floodlights, a
+  drifting crowd, mown grass sliding under the camera. No footage, no licence
+  risk, no still frames. No faces, no lip-sync, no uncanny valley.
 - A vertical Short is cut from the same script using `short_turns`.
 - The dashboard (Netlify or Render) provides login, an approval gate, the
   archive, and a research desk that can force a debate about one story.
