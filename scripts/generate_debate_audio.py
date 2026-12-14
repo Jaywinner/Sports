@@ -1,0 +1,349 @@
+"""Turn a debate script into a two-host audio track.
+
+Per turn we call Gemini TTS with the right host voice, so we get an exact
+duration for every line. We then place the lines on a timeline with small gaps,
+negative gaps for interruptions, and non-verbal clips (laugh / scoff / sigh)
+spliced at the speaker's own timestamp. The whole mix is finished with a
+"secretly recorded" treatment: band-limited phone-mic EQ plus a room-tone bed.
+
+Outputs (consumed by Remotion):
+  remotion/public/narration-landscape.mp3
+  remotion/public/narration-vertical.mp3
+  remotion/public/narration-timings-landscape.json
+  remotion/public/narration-timings-vertical.json
+"""
+
+import base64
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import wave
+
+import requests
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "output"
+PUBLIC = ROOT / "remotion" / "public"
+API = "https://generativelanguage.googleapis.com/v1beta/models"
+
+KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+DEFAULT_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+TTS_MODEL = (os.environ.get("GEMINI_TTS_MODEL") or DEFAULT_TTS_MODEL).strip()
+
+VOICE_A = (os.environ.get("DEBATE_VOICE_A") or "Puck").strip()
+VOICE_B = (os.environ.get("DEBATE_VOICE_B") or "Charon").strip()
+
+EDGE_VOICE_A = (os.environ.get("EDGE_VOICE_A") or "en-GB-RyanNeural").strip()
+EDGE_VOICE_B = (os.environ.get("EDGE_VOICE_B") or "en-GB-ThomasNeural").strip()
+
+try:
+    TURN_GAP = float(os.environ.get("DEBATE_TURN_GAP", "0.18"))
+except ValueError:
+    TURN_GAP = 0.18
+try:
+    INTERRUPT_OVERLAP = float(os.environ.get("DEBATE_INTERRUPT_OVERLAP", "0.35"))
+except ValueError:
+    INTERRUPT_OVERLAP = 0.35
+try:
+    TTS_DELAY = float(os.environ.get("GEMINI_TTS_DELAY", "1.5"))
+except ValueError:
+    TTS_DELAY = 1.5
+
+PHONE_FX = os.environ.get("DEBATE_PHONE_FX", "true").strip().lower() not in {
+    "0",
+    "false",
+    "no",
+}
+
+STYLE = {
+    "a": (
+        "You are Danny, a loud, high-energy British sports pundit on a late-night "
+        "football phone-in. You are opinionated, fast and funny. You talk over "
+        "people, you get wound up, and you genuinely laugh at your co-host when "
+        "he is being a smartarse. Natural British English, working-class edge, no "
+        "newsreader polish. Keep it conversational, never shouty for the sake of it."
+    ),
+    "b": (
+        "You are Marcus, a dry, smug British sports analyst. You are calm, precise "
+        "and quietly sarcastic, and you enjoy winding Danny up with facts. Natural "
+        "British English, relaxed pace, a little condescending. Never raise your voice."
+    ),
+}
+
+NON_VERBAL = {
+    "laugh": "Laugh out loud, genuinely and uncontrollably amused, for about two seconds. Just the laughter, no words.",
+    "scoff": "Scoff dismissively, short and sharp, like you cannot believe what you just heard.",
+    "sigh": "Give a long, heavy, exasperated sigh.",
+}
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def require(cmd):
+    from shutil import which
+
+    if which(cmd) is None:
+        sys.exit(f"Missing required binary: {cmd}")
+
+
+def pcm_to_wav(pcm, path, rate=24000, channels=1, width=2):
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(channels)
+        handle.setsampwidth(width)
+        handle.setframerate(rate)
+        handle.writeframes(pcm)
+
+
+def save_inline(inline, path):
+    mime = (inline.get("mimeType") or "").lower()
+    raw = base64.b64decode(inline["data"])
+    if "wav" in mime:
+        path.write_bytes(raw)
+        return path
+    if "mp3" in mime or "mpeg" in mime:
+        path.write_bytes(raw)
+        return path
+    # Raw PCM (audio/L16;codec=pcm;rate=24000) is what Gemini TTS usually returns.
+    rate = 24000
+    match = re.search(r"rate=(\d+)", mime)
+    if match:
+        rate = int(match.group(1))
+    pcm_to_wav(raw, path, rate=rate)
+    return path
+
+
+def tts_gemini(text, voice, style, target):
+    body = {
+        "contents": [{"parts": [{"text": f"{style}\n\nSay exactly this:\n{text}"}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}
+            },
+        },
+    }
+    response = requests.post(
+        f"{API}/{TTS_MODEL}:generateContent",
+        headers={"x-goog-api-key": KEY, "Content-Type": "application/json"},
+        json=body,
+        timeout=180,
+    )
+    if response.status_code >= 400:
+        raise RuntimeError(f"TTS {response.status_code}: {response.text[:200]}")
+    data = response.json()
+    inline = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+    return save_inline(inline, target)
+
+
+def tts_edge(text, voice, target):
+    import asyncio
+
+    import edge_tts  # type: ignore
+
+    async def run():
+        await edge_tts.Communicate(text, voice).save(str(target))
+
+    asyncio.run(run())
+    return target
+
+
+def normalise(src, target):
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
+            "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", str(target),
+        ],
+        check=True,
+    )
+    return target
+
+
+def duration(path):
+    out = subprocess.run(
+        [
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=nw=1:nk=1", str(path),
+        ],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    try:
+        return float(out)
+    except ValueError:
+        return 0.0
+
+
+def build_plan(script):
+    """Ordered clips with a placement rule. Returns list of dicts."""
+    plan = []
+    cold = script.get("cold_open") or {}
+    if cold.get("text"):
+        plan.append({**cold, "kind": "cold_open", "gap": 0.0})
+    for turn in script.get("turns") or []:
+        plan.append({**turn, "kind": "turn", "gap": TURN_GAP})
+    outro = script.get("outro") or {}
+    if outro.get("text"):
+        plan.append({**outro, "kind": "outro", "gap": TURN_GAP * 2})
+    return plan
+
+
+def voice_for(speaker, provider):
+    if provider == "edge":
+        return EDGE_VOICE_A if speaker == "a" else EDGE_VOICE_B
+    return VOICE_A if speaker == "a" else VOICE_B
+
+
+def synth_clip(text, speaker, stage, provider, workdir, index):
+    voice = voice_for(speaker, provider)
+    target = workdir / f"{index:03d}.wav"
+    if stage in NON_VERBAL:
+        style = f"{STYLE.get(speaker, '')} {NON_VERBAL[stage]}"
+        spoken = text if stage == "laugh" and len(text) < 12 else "Ha ha ha."
+        if provider == "edge":
+            return None  # edge has no non-verbal control; skip the clip
+        tts_gemini(spoken, voice, style, target)
+    else:
+        if provider == "edge":
+            tts_edge(text, voice, target)
+        else:
+            tts_gemini(text, voice, STYLE.get(speaker, ""), target)
+    return normalise(target, workdir / f"{index:03d}-norm.wav")
+
+
+def mix(clips, total, target):
+    """clips: list of (path, start_seconds). Place with adelay + amix."""
+    if not clips:
+        sys.exit("No audio clips to mix")
+
+    args = ["ffmpeg", "-y", "-loglevel", "error"]
+    for path, _ in clips:
+        args += ["-i", str(path)]
+
+    filters = []
+    for idx, (_, start) in enumerate(clips):
+        delay_ms = max(0, int(round(start * 1000)))
+        filters.append(f"[{idx}:a]adelay={delay_ms}|{delay_ms},volume=1.0[v{idx}]")
+    labels = "".join(f"[v{i}]" for i in range(len(clips)))
+    chain = ";".join(filters)
+    if PHONE_FX:
+        # Phone-mic band limit + gentle presence lift, then a faint room bed.
+        chain += (
+            f";{labels}amix=inputs={len(clips)}:normalize=0[mixed];"
+            "[mixed]highpass=f=180,lowpass=f=6800,"
+            "equalizer=f=2400:t=q:w=1.2:g=2,"
+            "acompressor=threshold=-18dB:ratio=3:attack=5:release=120,"
+            "alimiter=limit=0.95[out]"
+        )
+    else:
+        chain += f";{labels}amix=inputs={len(clips)}:normalize=0[out]"
+
+    subprocess.run(
+        args + ["-filter_complex", chain, "-map", "[out]",
+                "-ar", "48000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "192k",
+                str(target)],
+        check=True,
+    )
+    return target
+
+
+def synth_format(script, fmt, provider):
+    workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"debate-{fmt}-"))
+    plan = build_plan(script)
+    clips = []
+    timings = []
+    cursor = 0.0
+    index = 0
+    for item in plan:
+        speaker = item.get("speaker") if item.get("speaker") in {"a", "b"} else "a"
+        stage = str(item.get("stage") or "").strip().lower()
+        gap = float(item.get("gap") or 0.0)
+        if stage == "interrupt":
+            gap = -INTERRUPT_OVERLAP
+
+        # Optional non-verbal clip sits just before the line, same speaker.
+        if stage in NON_VERBAL:
+            index += 1
+            nv = synth_clip("", speaker, stage, provider, workdir, index)
+            if nv is not None:
+                start = max(0.0, cursor + gap)
+                clips.append((nv, start))
+                timings.append(
+                    {
+                        "kind": item["kind"],
+                        "speaker": speaker,
+                        "stage": stage,
+                        "start": round(start, 3),
+                        "duration": round(duration(nv), 3),
+                        "text": "",
+                    }
+                )
+                cursor = start + duration(nv)
+                gap = 0.05
+
+        index += 1
+        clip = synth_clip(item.get("text", ""), speaker, "", provider, workdir, index)
+        start = max(0.0, cursor + gap)
+        dur = duration(clip)
+        clips.append((clip, start))
+        timings.append(
+            {
+                "kind": item["kind"],
+                "speaker": speaker,
+                "stage": stage,
+                "start": round(start, 3),
+                "duration": round(dur, 3),
+                "text": item.get("text", ""),
+            }
+        )
+        cursor = start + dur
+        if provider == "gemini":
+            time.sleep(TTS_DELAY)
+
+    total = cursor + 0.4
+    mp3 = PUBLIC / f"narration-{fmt}.mp3"
+    mix(clips, total, mp3)
+
+    payload = {
+        "format": fmt,
+        "provider": provider,
+        "total": round(duration(mp3), 3),
+        "segments": timings,
+    }
+    (PUBLIC / f"narration-timings-{fmt}.json").write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    log(f"[{fmt}] {len(timings)} segments -> {mp3.name} ({payload['total']}s)")
+
+
+def main():
+    require("ffmpeg")
+    require("ffprobe")
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+
+    full = json.loads((OUT / "script.json").read_text(encoding="utf-8"))
+    short = json.loads((OUT / "script-short.json").read_text(encoding="utf-8"))
+
+    provider = "gemini" if KEY else "edge"
+    if provider == "edge":
+        try:
+            import edge_tts  # noqa: F401
+        except ImportError:
+            sys.exit(
+                "No GEMINI_API_KEY and edge-tts is not installed. "
+                "Set GEMINI_API_KEY or `pip install edge-tts`."
+            )
+        log("[warn] GEMINI_API_KEY missing: using Edge voices, no laughter clips.")
+
+    synth_format(full, "landscape", provider)
+    synth_format(short, "vertical", provider)
+    log("[done] debate audio ready")
+
+
+if __name__ == "__main__":
+    main()

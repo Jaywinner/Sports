@@ -1,0 +1,272 @@
+name: UK NOW SPORT Daily Debate
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      focus:
+        description: "Optional editorial focus (e.g. 'Arsenal', 'transfer deadline')"
+        required: false
+        default: ""
+      upload_video_url:
+        description: "Optional archived video URL to upload instead of rendering"
+        required: false
+        default: ""
+      upload_format:
+        description: "landscape or vertical; only used with an archived video URL"
+        required: false
+        default: "landscape"
+      upload_title:
+        description: "Optional YouTube title"
+        required: false
+        default: ""
+      upload_privacy:
+        description: "private, unlisted or public"
+        required: false
+        default: "public"
+      upload_metadata_url:
+        description: "Optional archive metadata sidecar for a manual upload"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: uk-sport-main-write
+  cancel-in-progress: false
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: remotion/package-lock.json
+      - name: Install pipeline dependencies
+        if: ${{ !inputs.upload_video_url }}
+        run: pip install -r pipeline/requirements.txt
+      - name: Install FFmpeg
+        if: ${{ !inputs.upload_video_url }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Collect sport and write the debate
+        if: ${{ !inputs.upload_video_url }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          UKSPORT_FOCUS: ${{ inputs.focus }}
+        run: python pipeline/run.py
+      - name: Generate two-host debate audio
+        if: ${{ !inputs.upload_video_url }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
+          DEBATE_VOICE_A: ${{ vars.DEBATE_VOICE_A }}
+          DEBATE_VOICE_B: ${{ vars.DEBATE_VOICE_B }}
+          DEBATE_TURN_GAP: ${{ vars.DEBATE_TURN_GAP }}
+          DEBATE_INTERRUPT_OVERLAP: ${{ vars.DEBATE_INTERRUPT_OVERLAP }}
+          DEBATE_PHONE_FX: ${{ vars.DEBATE_PHONE_FX }}
+        run: python scripts/generate_debate_audio.py
+      - name: Install Remotion dependencies
+        if: ${{ !inputs.upload_video_url }}
+        working-directory: remotion
+        run: npm ci
+      - name: Render debate and Short
+        if: ${{ !inputs.upload_video_url }}
+        working-directory: remotion
+        run: |
+          mkdir -p out
+          npx remotion render src/index.jsx UKSportDebate out/uk-sport-landscape.mp4 --props=../output/debate-props.json --crf=14 --x264-preset=slow --audio-bitrate=320k --jpeg-quality=100 --pixel-format=yuv420p --color-space=bt709
+          npx remotion render src/index.jsx UKSportDebateShort out/uk-sport-vertical.mp4 --props=../output/debate-short-props.json --crf=12 --x264-preset=slow --audio-bitrate=320k --jpeg-quality=100 --pixel-format=yuv420p --color-space=bt709
+      - name: Render thumbnails
+        if: ${{ !inputs.upload_video_url }}
+        working-directory: remotion
+        run: |
+          npx remotion still src/index.jsx UKSportThumbLandscape out/uk-sport-thumbnail-landscape.jpg --props=../output/debate-props.json --image-format=jpeg --jpeg-quality=92
+          npx remotion still src/index.jsx UKSportThumbVertical out/uk-sport-thumbnail-vertical.jpg --props=../output/debate-short-props.json --image-format=jpeg --jpeg-quality=92
+      - name: Validate rendered videos
+        if: ${{ !inputs.upload_video_url }}
+        run: |
+          python - <<'PY'
+          import glob, json, subprocess, sys
+          expected = {
+              "uk-sport-landscape.mp4": (1920, 1080),
+              "uk-sport-vertical.mp4": (1080, 1920),
+          }
+          files = sorted(glob.glob("remotion/out/uk-sport-*.mp4"))
+          if not files:
+              sys.exit("No videos were rendered")
+          for path in files:
+              audio = subprocess.run(
+                  ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+                   "stream=codec_type", "-of", "csv=p=0", path],
+                  capture_output=True, text=True,
+              ).stdout.strip()
+              duration = subprocess.run(
+                  ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                   "-of", "default=nw=1:nk=1", path],
+                  capture_output=True, text=True,
+              ).stdout.strip()
+              probe = subprocess.run(
+                  ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                   "-show_entries", "stream=width,height",
+                   "-of", "json", path],
+                  capture_output=True, text=True,
+              )
+              stream = (json.loads(probe.stdout or "{}").get("streams") or [{}])[0]
+              width = int(stream.get("width") or 0)
+              height = int(stream.get("height") or 0)
+              name = path.rsplit("/", 1)[-1]
+              print(f"{path}: {width}x{height} duration={duration}s audio={'yes' if audio else 'no'}")
+              if name in expected and (width, height) != expected[name]:
+                  sys.exit(f"{path} is {width}x{height}, expected {expected[name]}")
+              if not audio:
+                  sys.exit(f"{path} has no audio track; refusing to publish a silent debate")
+              if float(duration or 0) < 10:
+                  sys.exit(f"{path} is too short to be a debate")
+          PY
+      - name: Publish latest videos
+        if: ${{ !inputs.upload_video_url }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest --title "Latest debate" \
+              --notes "Latest UK NOW SPORT debate, rendered by GitHub Actions." --latest
+          fi
+          gh release upload latest \
+            remotion/out/uk-sport-landscape.mp4 \
+            remotion/out/uk-sport-vertical.mp4 \
+            remotion/out/uk-sport-thumbnail-landscape.jpg \
+            remotion/out/uk-sport-thumbnail-vertical.jpg \
+            --clobber
+      - name: Archive edition
+        if: ${{ !inputs.upload_video_url }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view archive >/dev/null 2>&1; then
+            gh release create archive --title "UK NOW SPORT archive" \
+              --notes "Every generated debate." --latest=false
+          fi
+          cp remotion/out/uk-sport-landscape.mp4 "remotion/out/uk-sport-landscape-${GITHUB_RUN_ID}.mp4"
+          cp remotion/out/uk-sport-vertical.mp4 "remotion/out/uk-sport-vertical-${GITHUB_RUN_ID}.mp4"
+          cp remotion/out/uk-sport-thumbnail-landscape.jpg "remotion/out/uk-sport-thumbnail-landscape-${GITHUB_RUN_ID}.jpg"
+          cp remotion/out/uk-sport-thumbnail-vertical.jpg "remotion/out/uk-sport-thumbnail-vertical-${GITHUB_RUN_ID}.jpg"
+          python - <<'PY'
+          import json, os, pathlib
+          from datetime import datetime, timezone
+          root = pathlib.Path(".")
+          run_id = os.environ["GITHUB_RUN_ID"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          archive = f"https://github.com/{repo}/releases/download/archive"
+          metadata = {
+              "run_id": run_id,
+              "created_at": datetime.now(timezone.utc).isoformat(),
+              "script": json.loads((root / "output/script.json").read_text()),
+              "timings": {},
+              "thumbnails": {
+                  fmt: f"{archive}/uk-sport-thumbnail-{fmt}-{run_id}.jpg"
+                  for fmt in ("landscape", "vertical")
+              },
+          }
+          for fmt in ("landscape", "vertical"):
+              path = root / "remotion/public" / f"narration-timings-{fmt}.json"
+              if path.exists():
+                  metadata["timings"][fmt] = json.loads(path.read_text())
+          (root / "remotion/out" / f"uk-sport-metadata-{run_id}.json").write_text(
+              json.dumps(metadata, indent=2) + "\n"
+          )
+          PY
+          gh release upload archive \
+            "remotion/out/uk-sport-landscape-${GITHUB_RUN_ID}.mp4" \
+            "remotion/out/uk-sport-vertical-${GITHUB_RUN_ID}.mp4" \
+            "remotion/out/uk-sport-thumbnail-landscape-${GITHUB_RUN_ID}.jpg" \
+            "remotion/out/uk-sport-thumbnail-vertical-${GITHUB_RUN_ID}.jpg" \
+            "remotion/out/uk-sport-metadata-${GITHUB_RUN_ID}.json" \
+            --clobber
+          count=$(gh release view archive --json assets --jq '.assets | length')
+          if [ "$count" -gt 500 ]; then
+            gh release view archive --json assets --jq '.assets | sort_by(.createdAt) | .[0:(length-500)] | .[].name' | while read -r name; do
+              gh release delete-asset archive "$name" --yes
+            done
+          fi
+      - name: Install YouTube upload dependencies
+        continue-on-error: true
+        run: pip install -r scripts/requirements-youtube.txt
+      - name: Upload to YouTube
+        continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_OAUTH_SCOPE: ${{ vars.YOUTUBE_OAUTH_SCOPE }}
+          YOUTUBE_VIDEO_URL: ${{ inputs.upload_video_url }}
+          YOUTUBE_METADATA_URL: ${{ inputs.upload_metadata_url }}
+          YOUTUBE_FORMAT: ${{ inputs.upload_video_url != '' && inputs.upload_format || '' }}
+          YOUTUBE_TITLE: ${{ inputs.upload_title }}
+          YOUTUBE_PRIVACY_STATUS: ${{ inputs.upload_privacy || vars.YOUTUBE_PRIVACY_STATUS }}
+          YOUTUBE_UPLOAD_FORMATS: ${{ vars.YOUTUBE_UPLOAD_FORMATS }}
+          YOUTUBE_LANDSCAPE_UPLOAD_HOURS: ${{ vars.YOUTUBE_LANDSCAPE_UPLOAD_HOURS || '12,19' }}
+          YOUTUBE_SHORTS_UPLOAD_HOURS: ${{ vars.YOUTUBE_SHORTS_UPLOAD_HOURS || '12,19' }}
+          YOUTUBE_SYNTHETIC_MEDIA: ${{ vars.YOUTUBE_SYNTHETIC_MEDIA }}
+          YOUTUBE_THUMBNAIL_ENABLED: ${{ vars.YOUTUBE_THUMBNAIL_ENABLED }}
+          YOUTUBE_CAPTIONS_ENABLED: ${{ vars.YOUTUBE_CAPTIONS_ENABLED }}
+          YOUTUBE_COMMENT_ENABLED: ${{ vars.YOUTUBE_COMMENT_ENABLED }}
+          YOUTUBE_PLAYLIST_ENABLED: ${{ vars.YOUTUBE_PLAYLIST_ENABLED }}
+          YOUTUBE_LOCATION: ${{ vars.YOUTUBE_LOCATION }}
+          YOUTUBE_MADE_FOR_KIDS: ${{ vars.YOUTUBE_MADE_FOR_KIDS }}
+        run: python scripts/upload_youtube.py
+      - name: Update dashboard data
+        if: ${{ !inputs.upload_video_url }}
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python scripts/update_newsroom.py
+      - name: Commit dashboard data
+        if: ${{ !inputs.upload_video_url }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/data/stories.json frontend/data/videos.json frontend/data/video-history.json frontend/data/feedback.json
+          if git diff --cached --quiet; then
+            echo "No dashboard changes"
+          else
+            git commit -m "Update UK NOW SPORT debate $GITHUB_RUN_ID"
+            git pull --rebase origin main
+            git push origin main
+          fi
+      - name: Email approval request
+        if: ${{ !inputs.upload_video_url }}
+        continue-on-error: true
+        env:
+          APPROVAL_EMAIL_TO: ${{ secrets.APPROVAL_EMAIL_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SMTP_SECURITY: ${{ vars.SMTP_SECURITY }}
+          APPROVAL_EMAIL_HOURS: ${{ vars.APPROVAL_EMAIL_HOURS }}
+          UKNOW_DASHBOARD_URL: ${{ vars.UKNOW_DASHBOARD_URL || vars.NETLIFY_SITE_URL || secrets.NETLIFY_SITE_URL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python scripts/notify_approval.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uksport-production-${{ github.run_id }}
+          path: |
+            output/
+            remotion/out/
+          retention-days: 7

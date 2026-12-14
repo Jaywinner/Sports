@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+__pycache__/
+output/
+remotion/out/
+remotion/public/narration-*.mp3
+remotion/public/narration-*.wav
+*.zip
+
+.data/
+remotion/public/narration-timings-*.json

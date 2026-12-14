@@ -1,0 +1,115 @@
+import json
+import os
+import pathlib
+from datetime import datetime, timezone
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "output"
+DATA = ROOT / "frontend" / "data"
+
+
+def read_json(path, default):
+    try:
+        return json.loads(path.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def edition_title(title, fmt, created, short_title=""):
+    try:
+        when = datetime.fromisoformat(created)
+        stamp = f"{when.day} {when.strftime('%B %Y')}, {when.strftime('%H:%M')} UTC"
+    except ValueError:
+        stamp = created
+    label = "Short" if fmt == "vertical" else "Landscape"
+    headline = (short_title or title) if fmt == "vertical" else title
+    return f"{headline} · {label} · {stamp}"
+
+
+def main():
+    repo = os.environ.get("GITHUB_REPOSITORY", "").strip("/")
+    run_id = os.environ.get("GITHUB_RUN_ID", "local")
+    if not repo:
+        raise SystemExit("GITHUB_REPOSITORY is required")
+
+    script = read_json(OUT / "script.json", {})
+    stories = read_json(OUT / "stories.json", [])
+    youtube = read_json(OUT / "youtube.json", {})
+    title = script.get("title") or "UK NOW SPORT Debate"
+    short_title = script.get("short_title") or ""
+    created = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    base = f"https://github.com/{repo}/releases/download/latest"
+    archive_base = f"https://github.com/{repo}/releases/download/archive"
+    formats = (
+        ("landscape", "uk-sport-landscape.mp4"),
+        ("vertical", "uk-sport-vertical.mp4"),
+    )
+
+    videos = []
+    entries = []
+    for fmt, filename in formats:
+        yt = youtube.get(fmt) or {}
+        common = {
+            "id": f"uk-sport-{fmt}-{run_id}",
+            "title": edition_title(title, fmt, created, short_title=short_title),
+            "format": fmt,
+            "status": "pending",
+            "created_at": created,
+            "youtube_url": yt.get("url", ""),
+            "youtube_id": yt.get("id", ""),
+            "youtube_title": yt.get("title", ""),
+            "youtube_privacy": yt.get("privacy", ""),
+            "youtube_thumbnail_url": yt.get("thumbnail_url", ""),
+            "youtube_playlist_url": yt.get("playlist_url", ""),
+            "youtube_playlist_title": yt.get("playlist_title", ""),
+            "youtube_series_playlist_url": yt.get("series_playlist_url", ""),
+            "youtube_shorts_playlist_url": yt.get("shorts_playlist_url", ""),
+            "youtube_captions": bool(yt.get("captions_uploaded")),
+            "metadata_url": f"{archive_base}/uk-sport-metadata-{run_id}.json",
+            "source_summary": "AI-generated draft; review sources and footage before publication.",
+        }
+        videos.append({**common, "media_url": f"{base}/{filename}?v={run_id}"})
+        entries.append(
+            {
+                **common,
+                "media_url": f"{archive_base}/uk-sport-{fmt}-{run_id}.mp4",
+            }
+        )
+
+    DATA.mkdir(parents=True, exist_ok=True)
+    history_path = DATA / "video-history.json"
+    history = read_json(history_path, [])
+    if not isinstance(history, list):
+        history = []
+    new_ids = {entry["id"] for entry in entries}
+    history = entries + [item for item in history if item.get("id") not in new_ids]
+    history = history[:500]
+
+    public_stories = [
+        {
+            "id": story.get("id", ""),
+            "title": story.get("title", ""),
+            "source": story.get("source", ""),
+            "url": story.get("url", ""),
+            "published_at": story.get("published_at", ""),
+            "category": story.get("category", "UK News"),
+        }
+        for story in stories
+    ]
+    (DATA / "stories.json").write_text(
+        json.dumps(public_stories, indent=2, ensure_ascii=False) + "\n"
+    )
+    (DATA / "videos.json").write_text(
+        json.dumps(videos, indent=2, ensure_ascii=False) + "\n"
+    )
+    (DATA / "video-history.json").write_text(
+        json.dumps(history, indent=2, ensure_ascii=False) + "\n"
+    )
+    print(
+        f"Wrote {len(public_stories)} stories, {len(videos)} videos "
+        f"and {len(history)} history entries for {repo}"
+    )
+
+
+if __name__ == "__main__":
+    main()

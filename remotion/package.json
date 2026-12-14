@@ -1,0 +1,17 @@
+{
+  "name": "uk-now-sport-remotion",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.jsx",
+    "render:landscape": "remotion render src/index.jsx UKSportDebate out/uk-sport-landscape.mp4 --props=../output/debate-props.json --crf=14 --x264-preset=slow --audio-bitrate=320k --pixel-format=yuv420p --color-space=bt709",
+    "render:vertical": "remotion render src/index.jsx UKSportDebateShort out/uk-sport-vertical.mp4 --props=../output/debate-short-props.json --crf=12 --x264-preset=slow --audio-bitrate=320k --pixel-format=yuv420p --color-space=bt709"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.300",
+    "@remotion/media-utils": "^4.0.300",
+    "remotion": "^4.0.300",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

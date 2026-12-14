@@ -1,0 +1,106 @@
+# UK NOW SPORT — Cloud Debate Newsroom
+
+A sports-first, approval-gated video system. Every run collects the day's sport,
+writes a two-host argument, voices it with two distinct AI voices, and renders a
+"leaked phone footage" debate for YouTube plus a vertical Short of the spiciest
+exchange. It runs on free GitHub Actions, Netlify or Render.
+
+## What this does
+
+- `pipeline/run.py` collects free sport RSS, ranks it, and asks Gemini to write a
+  **debate**, not a bulletin: Danny (firebrand) versus Marcus (smug analyst), with
+  interruptions, laughter and a verdict.
+- `scripts/generate_debate_audio.py` voices each turn with the right host voice,
+  splices non-verbal clips (laugh / scoff / sigh), overlaps interruptions, and
+  finishes with a phone-mic EQ and room tone so it sounds secretly recorded.
+- Remotion renders the debate as a dim-room, handheld, timestamped "leak" with
+  burned-in captions and live speaker plates. No faces, no lip-sync, no uncanny
+  valley.
+- A vertical Short is cut from the same script using `short_turns`.
+- The dashboard (Netlify or Render) provides login, an approval gate, the
+  archive, and a research desk that can force a debate about one story.
+- YouTube upload is optional and skips cleanly without OAuth credentials.
+
+## Why "leaked footage" instead of realistic avatars
+
+Realistic lip-synced talking heads need a GPU. This runs on free CPU runners, so
+the format is built around what is achievable at zero cost: an overheard argument
+in a dim pub, filmed on a phone. The captions and speaker plates carry the
+dialogue; the grain, drift, autofocus hunt and REC furniture sell the illusion.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[GitHub Actions<br/>daily.yml] --> B[Pipeline<br/>sport RSS + Gemini debate]
+  B --> C[Debate audio<br/>2 voices + laughs]
+  C --> D[Remotion<br/>leak + Short]
+  D --> E[latest release<br/>MP4 assets]
+  B --> F[main branch<br/>frontend/data JSON]
+  E --> F
+  F --> G[Netlify / Render<br/>dashboard + approvals]
+```
+
+```text
+.
+├── pipeline/            # sport collection + debate script
+├── scripts/             # debate audio, upload, growth, approvals
+├── remotion/src/        # debate.jsx, timeline.js, index.jsx
+├── frontend/            # dashboard, PWA, legal pages, data JSON
+├── netlify/functions/   # serverless API (auth, approvals, dispatch)
+├── server/              # Render dashboard/API server
+├── shared/              # research RSS/article helpers
+└── .github/workflows/   # daily production, growth, approvals, CI
+```
+
+## Deploy
+
+1. **Netlify.** Import this repository. Netlify reads `netlify.toml` (publishes
+   `frontend`, function from `netlify/functions`). Add `ADMIN_TOKEN` under Site
+   configuration → Environment variables.
+2. **Render (optional).** New → Blueprint → apply `render.yaml`. Set
+   `GITHUB_TOKEN` (Actions: write, Contents: read) and copy `ADMIN_TOKEN`.
+3. **GitHub secrets.** Add `GEMINI_API_KEY`. Without it the pipeline still writes
+   a fallback debate, and audio falls back to Edge voices (no laughter clips).
+4. **Run.** Actions → *UK NOW SPORT Daily Debate* → Run workflow. It runs every
+   two hours; uploads default to 12:00 and 19:00 UTC.
+
+If you rename or fork the repo, update `REPO` in `frontend/config.js`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | — | Debate script + TTS |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Script model |
+| `GEMINI_TTS_MODEL` | `gemini-2.5-flash-preview-tts` | Voice model |
+| `DEBATE_VOICE_A` | `Puck` | Danny's voice |
+| `DEBATE_VOICE_B` | `Charon` | Marcus's voice |
+| `DEBATE_TURN_GAP` | `0.18` | Silence between turns (s) |
+| `DEBATE_INTERRUPT_OVERLAP` | `0.35` | Overlap on `interrupt` turns (s) |
+| `DEBATE_PHONE_FX` | `true` | Phone-mic EQ + compression |
+| `UKSPORT_MAX_AGE_HOURS` | `30` | Story freshness window |
+| `YOUTUBE_PRIVACY_STATUS` | `public` | Upload privacy |
+
+Edit the hosts in `pipeline/run.py` (`HOSTS`) and the voice personas in
+`scripts/generate_debate_audio.py` (`STYLE`) to change the characters.
+
+## Local run
+
+```bash
+pip install -r pipeline/requirements.txt
+python pipeline/run.py                 # needs network for RSS
+python scripts/generate_debate_audio.py # needs ffmpeg + GEMINI_API_KEY (or edge-tts)
+cd remotion && npm ci
+npx remotion render src/index.jsx UKSportDebate out/debate.mp4 --props=../output/debate-props.json
+```
+
+## Limitations
+
+- Gemini free tier rate-limits TTS; the pipeline spaces calls with
+  `GEMINI_TTS_DELAY` and will fail the run rather than publish a silent video.
+- Edge fallback has no laughter or emotion control.
+- The visual scene is procedural, not real footage. If you later have licensed
+  or self-shot footage, replace `Room` in `remotion/src/debate.jsx`.
+- AI-generated realistic faces of real pundits are a defamation and likeness
+  risk. The format deliberately avoids faces. See `docs/youtube-compliance.md`.

@@ -1,0 +1,23 @@
+{
+  "name": "UK NOW SPORT Newsroom",
+  "short_name": "UK NOW SPORT",
+  "description": "UK NOW SPORT debate newsroom",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#f4f0e8",
+  "icons": [
+    {
+      "src": "uk-now-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "uk-now-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
