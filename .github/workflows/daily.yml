@@ -1,4 +1,4 @@
-name: UK NOW SPORT Daily Debate
+name: OFF THE RECORD Daily Debate
 on:
   schedule:
     - cron: "0 */2 * * *"

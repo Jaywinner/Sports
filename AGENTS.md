@@ -121,3 +121,15 @@ and Gemini writer that the engine wraps.
 
 Presenter ids are `danny` and `marcus` everywhere in the engine. Remotion props
 still use `a`/`b`, mapped in `engine/render.py`.
+
+## Footage and motion (decisions worth not re-litigating)
+
+- Pexels stopped issuing new API keys, and Internet Archive is mostly YouTube
+  mirrors and newsreels, which is a copyright strike waiting to happen.
+- Keyless, clean option: Wikimedia Commons (`assets.search_wikimedia`). It is
+  thin on football, so it supplements rather than leads.
+- The video's motion is therefore built in Remotion (`StadiumBackdrop` in
+  `remotion/src/debate.jsx`): pylons, raking beams, drifting crowd, pitch in
+  perspective, plus a slow camera push. No footage, no licence risk, no stills.
+- `assets.for_timeline` attaches real clips to b-roll scenes when a provider key
+  exists; with no key the scenes stay graphic and nothing fails.
