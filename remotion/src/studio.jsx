@@ -296,7 +296,20 @@ function Caption({seg, frame, vertical}) {
   const local = frame - seg.startFrame;
   const enter = easeOut(local / 7);
   const colour = speakerColour(seg.speaker);
-  const lines = wrapText(seg.text, vertical ? 22 : 46).slice(0, 2);
+
+  // Captions shrink to fit rather than clip. Losing half a sentence is worse
+  // than dropping two points of type.
+  const maxLines = vertical ? 3 : 2;
+  const sizes = vertical ? [54, 49, 44, 40] : [47, 43, 39, 36];
+  const limits = vertical ? [26, 30, 34, 38] : [46, 52, 58, 64];
+  let size = sizes[0];
+  let lines = wrapText(seg.text, limits[0]);
+  for (let i = 0; i < sizes.length; i += 1) {
+    size = sizes[i];
+    lines = wrapText(seg.text, limits[i]);
+    if (lines.length <= maxLines) break;
+  }
+  lines = lines.slice(0, maxLines);
 
   return (
     <div
@@ -304,7 +317,7 @@ function Caption({seg, frame, vertical}) {
         position: "absolute",
         left: vertical ? 60 : 112,
         right: vertical ? 60 : 112,
-        bottom: vertical ? 320 : 62,
+        bottom: vertical ? 360 : 62,
         opacity: enter,
         transform: `translateY(${(1 - enter) * 14}px)`,
       }}
@@ -329,7 +342,7 @@ function Caption({seg, frame, vertical}) {
           style={{
             fontFamily: FONT.text,
             fontWeight: 700,
-            fontSize: vertical ? 56 : 47,
+            fontSize: size,
             lineHeight: 1.2,
             letterSpacing: -0.5,
             color: C.paper,
@@ -429,7 +442,11 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
   };
 
   const cover = vertical ? Math.max(width / SET_W, height / SET_H) : 1;
-  const focusShift = vertical && seg ? (seg.speaker === "b" ? 380 : -380) : 0;
+  // The vertical crop shows 607px of the 1920 set. Slide the speaking mic to
+  // the centre and skip the zoom, since the crop is already tight.
+  const speakerX = seg?.speaker === "b" ? 1360 : 560;
+  const camScale = vertical ? 1 : cam.scale;
+  const camShift = vertical ? 960 - speakerX : -cam.x * SET_W;
   const tint = seg ? speakerColour(seg.speaker) : C.accent;
 
   const isCard = seg && (seg.kind === "cold_open" || seg.kind === "outro");
@@ -469,7 +486,7 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
             style={{
               position: "absolute",
               inset: 0,
-              transform: `translateX(${(cam.x * SET_W + focusShift) * -1}px) scale(${cam.scale})`,
+              transform: `translateX(${camShift}px) scale(${camScale})`,
               transformOrigin: "50% 54%",
             }}
           >
