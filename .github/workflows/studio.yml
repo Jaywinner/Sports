@@ -1,0 +1,58 @@
+name: OFF THE RECORD Studio
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic or question (blank = whatever leads today)"
+        required: false
+        default: ""
+      episode_id:
+        description: "Episode id"
+        required: false
+        default: "otr_ci"
+      render:
+        description: "Render the video too (slow)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -q -r requirements.txt
+
+      - name: Run engine tests
+        run: python -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Produce episode
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: |
+          python main.py --episode "${{ inputs.episode_id }}" --topic "${{ inputs.topic }}" \
+            produce ${{ inputs.render && '' || '--no-render' }}
+
+      - name: Upload episode
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: episode-${{ inputs.episode_id }}
+          path: episodes/${{ inputs.episode_id }}
+          if-no-files-found: warn
