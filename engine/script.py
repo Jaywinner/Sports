@@ -115,11 +115,19 @@ def from_writer_script(raw, brief, episode_id="otr_001", fmt="long"):
     }
 
 
+def build_prompt(brief, focus=""):
+    brand = config.branding()["brand"]
+    return writer.PROMPT.format(
+        show=brand,
+        brand=brand,
+        stories=writer.story_brief(_as_stories(brief)),
+        focus_block=f"EDITORIAL FOCUS: {focus}\n" if focus else "",
+    )
+
+
 def write(brief, focus="", episode_id="otr_001"):
     """Ask Gemini for a debate, fall back to the templated one, then validate."""
-    prompt = writer.PROMPT.format(show=config.branding()["brand"], brief=writer.story_brief(_as_stories(brief)))
-    if focus:
-        prompt += f"\n\nEDITORIAL FOCUS: {focus}"
+    prompt = build_prompt(brief, focus)
     raw = writer.call_gemini(prompt)
     source = "gemini"
     if not raw:

@@ -98,6 +98,14 @@ class ScriptTests(unittest.TestCase):
     def test_visual_query_matches_transfer_story(self):
         self.assertIn("transfer", script.visual_query_for("United agree fee for striker"))
 
+    def test_prompt_renders_with_a_brief(self):
+        brief = {"topic": "T", "central_question": "Q?", "facts": [
+            {"source_id": "s1", "headline": "H", "sport": "football",
+             "source": "BBC", "summary": "S", "url": "u", "published": ""}]}
+        prompt = script.build_prompt(brief, focus="United")
+        self.assertIn("OFF THE RECORD", prompt)
+        self.assertIn("EDITORIAL FOCUS: United", prompt)
+
     def test_sections_span_the_episode(self):
         self.assertEqual(script._section_for(0, 10), "hook")
         self.assertEqual(script._section_for(9, 10), "verdict")
