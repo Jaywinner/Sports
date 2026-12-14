@@ -7,7 +7,7 @@ import {buildTimeline} from "./timeline";
 const FPS = 30;
 
 const SAMPLE = {
-  brand: "UK NOW SPORT",
+  brand: "OFF THE RECORD",
   show: "OFF THE RECORD",
   title: "He's Had a Nightmare",
   hosts: [

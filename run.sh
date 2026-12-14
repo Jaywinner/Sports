@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Launch the OFF THE RECORD studio.
+set -e
+cd "$(dirname "$0")"
+python3 -m pip install -q -r requirements.txt
+python3 main.py dashboard

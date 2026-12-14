@@ -1,0 +1,14 @@
+# Voice identity. Gemini TTS only, one take per episode.
+engine: gemini
+endpoint: https://generativelanguage.googleapis.com/v1beta/interactions
+model: gemini-3.8-flash-tts
+fallback_models:
+  - gemini-3.8-flash-lite-tts
+  - gemini-3.1-flash-tts-preview
+presenters:
+  danny:
+    voice: Fenrir
+    style: loud, fast, argumentative, pub-loud, never quite calm
+  marcus:
+    voice: Orus
+    style: dry, smug, quick to laugh at the other host

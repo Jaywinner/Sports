@@ -541,7 +541,7 @@ export function Debate({script, format, segments, audioAvailable}) {
               marginBottom: 18,
             }}
           >
-            {script?.brand || "UK NOW SPORT"}
+            {script?.brand || "OFF THE RECORD"}
           </div>
           <div
             style={{
@@ -640,7 +640,7 @@ export function DebateThumbnail({script, format}) {
             marginBottom: 22,
           }}
         >
-          {script?.brand || "UK NOW SPORT"}
+          {script?.brand || "OFF THE RECORD"}
         </div>
         <div
           style={{

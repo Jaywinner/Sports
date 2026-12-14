@@ -32,7 +32,7 @@ GEMINI = os.environ.get("GEMINI_API_KEY", "").strip()
 FOCUS = os.environ.get("UKSPORT_FOCUS", "").strip()
 USER_AGENT = "UKSportNewsroomBot/1.0 (+https://github.com/Jaywinner/Sports)"
 
-BRAND = "UK NOW SPORT"
+BRAND = "OFF THE RECORD"
 SHOW = "OFF THE RECORD"
 
 HOSTS = [

@@ -13,3 +13,14 @@ remotion/public/narration-*.wav
 
 .data/
 remotion/public/narration-timings-*.json
+
+# Production artefacts: regenerable, never committed
+episodes/*/audio/
+episodes/*/renders/
+episodes/*/footage/
+assets/video/*.mp4
+assets/licences/footage.json
+logs/
+output/episodes/
+output/shorts/
+output/thumbnails/

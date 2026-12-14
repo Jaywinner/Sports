@@ -1,0 +1,41 @@
+# Production settings. Environment variables override anything here.
+video:
+  landscape: {width: 1920, height: 1080, fps: 30}
+  vertical: {width: 1080, height: 1920, fps: 30}
+  video_codec: h264
+  audio_codec: aac
+  audio_sample_rate: 48000
+  audio_bitrate: 192k
+  container: mp4
+render:
+  # Remotion is the renderer. Do not swap it for a raw FFmpeg pipeline.
+  engine: remotion
+  crf_landscape: 14
+  crf_vertical: 12
+  x264_preset: slow
+episode:
+  target_duration_seconds: 420
+  target_words: [850, 1200]
+  max_turns: 40
+  max_short_turns: 10
+research:
+  max_stories: 12
+  feeds_required: 3
+llm:
+  provider: gemini
+  # Model is discovered at runtime; leave blank to auto-select.
+  model: ""
+voice:
+  # Gemini TTS only. No second engine, no fallback voices.
+  provider: gemini
+assets:
+  providers: [pexels, pixabay]
+  cache_dir: assets/video
+  per_episode: 8
+  min_width: 1280
+  max_download_mb: 60
+qc:
+  min_duration_seconds: 60
+  max_duration_seconds: 1200
+  max_silence_seconds: 3.0
+  clip_ceiling_db: -1.0

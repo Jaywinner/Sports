@@ -1,0 +1,8 @@
+# Core production stack. Everything here is free and open source.
+requests>=2.31
+feedparser>=6.0
+PyYAML>=6.0
+streamlit>=1.36
+Pillow>=10.0
+# Remotion renders the video (Node, installed separately in remotion/).
+# FFmpeg is required on PATH.

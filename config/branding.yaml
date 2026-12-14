@@ -1,0 +1,12 @@
+# Brand identity. Rendered into Remotion props and the dashboard.
+brand: OFF THE RECORD
+tagline: FOOTBALL. UNFILTERED.
+colours:
+  obsidian: "#101114"
+  red: "#E63946"
+  amber: "#F2A65A"
+  blue: "#318CE7"
+  white: "#FFFFFF"
+presenter_colours:
+  danny: amber
+  marcus: blue
