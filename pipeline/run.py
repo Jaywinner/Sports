@@ -307,7 +307,7 @@ def fallback_script(stories):
 def gemini_models():
     preferred = os.environ.get("GEMINI_MODEL", "").strip()
     models = [preferred] if preferred else []
-    models += ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"]
+    models += ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"]
     seen, out = set(), []
     for name in models:
         if name and name not in seen:

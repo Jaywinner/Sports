@@ -53,6 +53,10 @@ try:
     TTS_DELAY = float(os.environ.get("GEMINI_TTS_DELAY", "1.5"))
 except ValueError:
     TTS_DELAY = 1.5
+try:
+    MIN_INTERVAL = float(os.environ.get("GEMINI_TTS_MIN_INTERVAL", "21"))
+except ValueError:
+    MIN_INTERVAL = 21.0
 
 PHONE_FX = os.environ.get("DEBATE_PHONE_FX", "true").strip().lower() not in {
     "0",
@@ -93,6 +97,16 @@ def require(cmd):
         sys.exit(f"Missing required binary: {cmd}")
 
 
+def ensure_edge():
+    try:
+        import edge_tts  # noqa: F401
+    except ImportError:
+        sys.exit(
+            "Gemini TTS unavailable and edge-tts is not installed. "
+            "`pip install edge-tts` or raise your Gemini quota."
+        )
+
+
 def pcm_to_wav(pcm, path, rate=24000, channels=1, width=2):
     with wave.open(str(path), "wb") as handle:
         handle.setnchannels(channels)
@@ -119,6 +133,38 @@ def save_inline(inline, path):
     return path
 
 
+class TTSQuotaError(RuntimeError):
+    """Raised when Gemini TTS quota is exhausted after all retries."""
+
+
+_last_call = 0.0
+
+
+def _pace():
+    """Free-tier TTS is rate limited (about 3 requests/minute). Space calls out."""
+    global _last_call
+    wait = MIN_INTERVAL - (time.monotonic() - _last_call)
+    if wait > 0:
+        time.sleep(wait)
+    _last_call = time.monotonic()
+
+
+def _retry_delay(response, attempt):
+    header = response.headers.get("Retry-After")
+    if header:
+        try:
+            return max(1.0, float(header))
+        except ValueError:
+            pass
+    try:
+        for detail in response.json().get("error", {}).get("details", []):
+            if isinstance(detail, dict) and "retryDelay" in detail:
+                return max(1.0, float(str(detail["retryDelay"]).rstrip("s")))
+    except Exception:  # noqa: BLE001 - best effort
+        pass
+    return min(90.0, max(MIN_INTERVAL, 6.0 * (2 ** attempt)))
+
+
 def tts_gemini(text, voice, style, target):
     body = {
         "contents": [{"parts": [{"text": f"{style}\n\nSay exactly this:\n{text}"}]}],
@@ -129,17 +175,28 @@ def tts_gemini(text, voice, style, target):
             },
         },
     }
-    response = requests.post(
-        f"{API}/{TTS_MODEL}:generateContent",
-        headers={"x-goog-api-key": KEY, "Content-Type": "application/json"},
-        json=body,
-        timeout=180,
-    )
-    if response.status_code >= 400:
+    attempts = 6
+    for attempt in range(attempts):
+        _pace()
+        response = requests.post(
+            f"{API}/{TTS_MODEL}:generateContent",
+            headers={"x-goog-api-key": KEY, "Content-Type": "application/json"},
+            json=body,
+            timeout=180,
+        )
+        if response.status_code < 400:
+            data = response.json()
+            inline = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+            return save_inline(inline, target)
+        if response.status_code in (429, 500, 502, 503, 504) and attempt < attempts - 1:
+            delay = _retry_delay(response, attempt)
+            log(f"[tts] {response.status_code} retry {attempt + 1}/{attempts} in {delay:.0f}s")
+            time.sleep(delay)
+            continue
+        if response.status_code == 429:
+            raise TTSQuotaError(response.text[:300])
         raise RuntimeError(f"TTS {response.status_code}: {response.text[:200]}")
-    data = response.json()
-    inline = data["candidates"][0]["content"]["parts"][0]["inlineData"]
-    return save_inline(inline, target)
+    raise TTSQuotaError("TTS retries exhausted")
 
 
 def tts_edge(text, voice, target):
@@ -302,8 +359,6 @@ def synth_format(script, fmt, provider):
             }
         )
         cursor = start + dur
-        if provider == "gemini":
-            time.sleep(TTS_DELAY)
 
     total = cursor + 0.4
     mp3 = PUBLIC / f"narration-{fmt}.mp3"
@@ -331,17 +386,22 @@ def main():
 
     provider = "gemini" if KEY else "edge"
     if provider == "edge":
-        try:
-            import edge_tts  # noqa: F401
-        except ImportError:
-            sys.exit(
-                "No GEMINI_API_KEY and edge-tts is not installed. "
-                "Set GEMINI_API_KEY or `pip install edge-tts`."
-            )
+        ensure_edge()
         log("[warn] GEMINI_API_KEY missing: using Edge voices, no laughter clips.")
 
-    synth_format(full, "landscape", provider)
-    synth_format(short, "vertical", provider)
+    jobs = [("landscape", full), ("vertical", short)]
+    while True:
+        try:
+            for fmt, script_obj in jobs:
+                synth_format(script_obj, fmt, provider)
+            break
+        except TTSQuotaError as exc:
+            if provider == "edge":
+                raise
+            log(f"[warn] Gemini TTS quota exhausted ({exc}); falling back to Edge voices.")
+            provider = "edge"
+            ensure_edge()
+            log("[warn] Edge fallback has no laughter clips; regenerating both formats.")
     log("[done] debate audio ready")
 
 
