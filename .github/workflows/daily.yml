@@ -83,8 +83,8 @@ jobs:
         working-directory: remotion
         run: |
           mkdir -p out
-          npx remotion render src/index.jsx UKSportDebate out/uk-sport-landscape.mp4 --props=../output/debate-props.json --crf=14 --x264-preset=slow --audio-bitrate=320k --jpeg-quality=100 --pixel-format=yuv420p --color-space=bt709
-          npx remotion render src/index.jsx UKSportDebateShort out/uk-sport-vertical.mp4 --props=../output/debate-short-props.json --crf=12 --x264-preset=slow --audio-bitrate=320k --jpeg-quality=100 --pixel-format=yuv420p --color-space=bt709
+          npx remotion render src/index.jsx OTRStudio out/uk-sport-landscape.mp4 --props=../output/debate-props.json --crf=14 --x264-preset=slow --audio-bitrate=320k --jpeg-quality=100 --pixel-format=yuv420p --color-space=bt709
+          npx remotion render src/index.jsx OTRStudioShort out/uk-sport-vertical.mp4 --props=../output/debate-short-props.json --crf=12 --x264-preset=slow --audio-bitrate=320k --jpeg-quality=100 --pixel-format=yuv420p --color-space=bt709
       - name: Render thumbnails
         if: ${{ !inputs.upload_video_url }}
         working-directory: remotion
