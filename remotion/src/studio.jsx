@@ -42,7 +42,7 @@ function Fonts() {
 
 // The set carries light and depth only. Every word on screen lives in the
 // screen-space layer, so camera moves can never crop the typography.
-function StudioSet({frame, tint, active}) {
+function StudioSet({frame, tint, active, topic}) {
   const t = frame / 30;
   const sweep = ((t * 42) % 2600) - 700;
 
@@ -88,6 +88,8 @@ function StudioSet({frame, tint, active}) {
           }}
         />
       </div>
+
+      <WallScreen frame={frame} tint={tint} topic={topic} />
 
       <div
         style={{
@@ -141,6 +143,18 @@ function StudioSet({frame, tint, active}) {
           style={{
             position: "absolute",
             top: 0,
+            left: "50%",
+            width: 1100,
+            height: 150,
+            marginLeft: -550,
+            background: `radial-gradient(ellipse at 50% 0%, ${tint}1F 0%, transparent 70%)`,
+            filter: "blur(26px)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
             left: 0,
             right: 0,
             height: 70,
@@ -173,6 +187,93 @@ function StudioSet({frame, tint, active}) {
       <MicStation cx={560} colour={C.danny} active={active === "a"} frame={frame} name="DANNY" />
       <MicStation cx={1360} colour={C.marcus} active={active === "b"} frame={frame} name="MARCUS" />
     </AbsoluteFill>
+  );
+}
+
+// Screen wall. Kept inside x 340-1580 so the tightest single shot still frames
+// it, and the text is sized to the panel rather than the frame.
+function WallScreen({frame, tint, topic}) {
+  const lines = wrapText(topic, 40);
+  const shown =
+    lines.length > 2
+      ? [lines[0], `${lines[1].replace(/\s+\S*$/, "")}…`]
+      : lines.slice(0, 2);
+  const sweep = ((frame / 30) * 90) % 1500 - 200;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 340,
+        top: 66,
+        width: 1240,
+        height: 404,
+        borderRadius: 16,
+        overflow: "hidden",
+        background: "linear-gradient(168deg, #141924 0%, #0B0E14 62%, #080A0E 100%)",
+        border: "1px solid rgba(255,255,255,0.07)",
+        boxShadow: `inset 0 0 90px -50px ${tint}, 0 26px 70px rgba(0,0,0,0.55)`,
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+          backgroundSize: "62px 62px",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: sweep,
+          top: 0,
+          bottom: 0,
+          width: 380,
+          background: `linear-gradient(90deg, transparent, ${tint}22, transparent)`,
+          filter: "blur(38px)",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          padding: "0 64px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
+        <div
+          style={{
+            fontFamily: FONT.text,
+            fontWeight: 800,
+            fontSize: 19,
+            letterSpacing: 5.5,
+            color: tint,
+            marginBottom: 22,
+          }}
+        >
+          TODAY&rsquo;S DEBATE
+        </div>
+        {shown.map((line, i) => (
+          <div
+            key={i}
+            style={{
+              fontFamily: FONT.display,
+              fontSize: 56,
+              lineHeight: 1.04,
+              letterSpacing: 0.6,
+              color: "rgba(247,245,242,0.88)",
+              textTransform: "uppercase",
+            }}
+          >
+            {line}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -224,7 +325,7 @@ function MicStation({cx, colour, active, frame, name}) {
   );
 }
 
-function TopBar({label, topic, vertical}) {
+function TopBar({label, vertical}) {
   const s = vertical ? 1.2 : 1;
   return (
     <>
@@ -256,23 +357,6 @@ function TopBar({label, topic, vertical}) {
         >
           OFF THE RECORD
         </div>
-      </div>
-      <div
-        style={{
-          position: "absolute",
-          top: 84 * s,
-          left: 56 * s,
-          width: vertical ? 900 : 620,
-          fontFamily: FONT.text,
-          fontWeight: 600,
-          fontSize: 17 * s,
-          lineHeight: 1.4,
-          letterSpacing: 0.2,
-          color: "rgba(247,245,242,0.40)",
-          textTransform: "uppercase",
-        }}
-      >
-        {topic}
       </div>
       <div
         style={{
@@ -492,7 +576,12 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
               transformOrigin: "50% 54%",
             }}
           >
-            <StudioSet frame={frame} tint={tint} active={seg?.speaker} />
+            <StudioSet
+              frame={frame}
+              tint={tint}
+              active={seg?.speaker}
+              topic={script?.title || ""}
+            />
           </div>
         </div>
       </AbsoluteFill>
@@ -509,6 +598,14 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
         />
       ) : null}
 
+      {/* Scrims: the corner bug has to stay legible when the screen wall slides
+          underneath it on a left-shifted shot. */}
+      <AbsoluteFill
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(4,5,8,0.78) 0%, rgba(4,5,8,0.34) 7%, transparent 14%)",
+        }}
+      />
       <AbsoluteFill
         style={{
           background:
@@ -529,7 +626,7 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
         <Caption seg={seg} frame={frame} vertical={vertical} />
       ) : null}
 
-      <TopBar label={labelFor(seg)} topic={script?.title || ""} vertical={vertical} />
+      <TopBar label={labelFor(seg)} vertical={vertical} />
 
       <div
         style={{
