@@ -320,10 +320,46 @@ def fallback_script(stories):
     }
 
 
+_MODEL_CACHE = None
+
+
+def discover_models():
+    """Ask the API which text models this key can actually call.
+
+    Hardcoded aliases keep 404ing (gemini-2.5-flash, gemini-2.0-flash) while the
+    rolling alias 503s under load, so we ask instead of guessing.
+    """
+    global _MODEL_CACHE
+    if _MODEL_CACHE is not None:
+        return _MODEL_CACHE
+    names = []
+    try:
+        response = requests.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": GEMINI},
+            timeout=45,
+        )
+        if response.status_code < 400:
+            for model in response.json().get("models") or []:
+                name = (model.get("name") or "").split("/")[-1]
+                methods = model.get("supportedGenerationMethods") or []
+                if "generateContent" not in methods or "flash" not in name:
+                    continue
+                if any(skip in name for skip in ("tts", "image", "embedding", "live", "audio")):
+                    continue
+                names.append(name)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[gemini] model discovery failed: {exc}")
+    names.sort(key=lambda n: (("preview" in n) or ("exp" in n), n))
+    _MODEL_CACHE = names
+    return names
+
+
 def gemini_models():
     preferred = os.environ.get("GEMINI_MODEL", "").strip()
     models = [preferred] if preferred else []
-    models += ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"]
+    models += discover_models()
+    models += ["gemini-flash-latest"]
     seen, out = set(), []
     for name in models:
         if name and name not in seen:
@@ -347,18 +383,28 @@ def call_gemini(prompt):
             body = json.loads(json.dumps(base))
             if with_thinking_off:
                 body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
-            try:
-                response = requests.post(
-                    url.format(model=model),
-                    headers={
-                        "x-goog-api-key": GEMINI,
-                        "Content-Type": "application/json",
-                    },
-                    json=body,
-                    timeout=240,
-                )
-            except Exception as exc:  # noqa: BLE001
-                print(f"[gemini] {model} failed: {exc}")
+            response = None
+            for attempt in range(3):
+                try:
+                    response = requests.post(
+                        url.format(model=model),
+                        headers={
+                            "x-goog-api-key": GEMINI,
+                            "Content-Type": "application/json",
+                        },
+                        json=body,
+                        timeout=240,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[gemini] {model} failed: {exc}")
+                    response = None
+                    break
+                if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                    print(f"[gemini] {model} -> {response.status_code}, retrying")
+                    time.sleep(10 * (attempt + 1))
+                    continue
+                break
+            if response is None:
                 break
             if response.status_code == 400 and with_thinking_off:
                 continue

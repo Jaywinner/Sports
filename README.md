@@ -90,7 +90,7 @@ Edit the hosts in `pipeline/run.py` (`HOSTS`) and the voice personas in
 ```bash
 pip install -r pipeline/requirements.txt
 python pipeline/run.py                 # needs network for RSS
-python scripts/generate_debate_audio.py # needs ffmpeg + GEMINI_API_KEY (or edge-tts)
+python scripts/generate_debate_audio.py # needs ffmpeg + GEMINI_API_KEY (Gemini TTS only)
 cd remotion && npm ci
 npx remotion render src/index.jsx UKSportDebate out/debate.mp4 --props=../output/debate-props.json
 ```

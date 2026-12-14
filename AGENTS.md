@@ -23,7 +23,7 @@ node --test server/*.test.mjs
 # Pipeline (network required for RSS; writes output/, no API key needed)
 python pipeline/run.py
 
-# Debate audio (needs ffmpeg; Gemini if GEMINI_API_KEY, else edge-tts)
+# Debate audio (needs ffmpeg + GEMINI_API_KEY; Gemini TTS only)
 python scripts/generate_debate_audio.py
 
 # Remotion
