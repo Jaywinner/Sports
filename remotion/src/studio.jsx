@@ -42,7 +42,7 @@ function Fonts() {
 
 // The set carries light and depth only. Every word on screen lives in the
 // screen-space layer, so camera moves can never crop the typography.
-function StudioSet({frame, tint, active, topic}) {
+function StudioSet({frame, tint, active, topic, vertical}) {
   const t = frame / 30;
   const sweep = ((t * 42) % 2600) - 700;
 
@@ -89,7 +89,7 @@ function StudioSet({frame, tint, active, topic}) {
         />
       </div>
 
-      <WallScreen frame={frame} tint={tint} topic={topic} />
+      <WallScreen frame={frame} tint={tint} topic={topic} vertical={vertical} />
 
       <div
         style={{
@@ -192,7 +192,7 @@ function StudioSet({frame, tint, active, topic}) {
 
 // Screen wall. Kept inside x 340-1580 so the tightest single shot still frames
 // it, and the text is sized to the panel rather than the frame.
-function WallScreen({frame, tint, topic}) {
+function WallScreen({frame, tint, topic, vertical}) {
   const lines = wrapText(topic, 40);
   const shown =
     lines.length > 2
@@ -240,7 +240,7 @@ function WallScreen({frame, tint, topic}) {
           position: "absolute",
           inset: 0,
           padding: "0 64px",
-          display: "flex",
+          display: vertical ? "none" : "flex",
           flexDirection: "column",
           justifyContent: "center",
         }}
@@ -325,7 +325,7 @@ function MicStation({cx, colour, active, frame, name}) {
   );
 }
 
-function TopBar({label, vertical}) {
+function TopBar({label, topic, vertical}) {
   const s = vertical ? 1.2 : 1;
   return (
     <>
@@ -358,6 +358,24 @@ function TopBar({label, vertical}) {
           OFF THE RECORD
         </div>
       </div>
+      {vertical ? (
+        <div
+          style={{
+            position: "absolute",
+            top: 82 * s,
+            left: 56 * s,
+            width: 900,
+            fontFamily: FONT.text,
+            fontWeight: 600,
+            fontSize: 19,
+            lineHeight: 1.4,
+            color: "rgba(247,245,242,0.46)",
+            textTransform: "uppercase",
+          }}
+        >
+          {topic}
+        </div>
+      ) : null}
       <div
         style={{
           position: "absolute",
@@ -581,6 +599,7 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
               tint={tint}
               active={seg?.speaker}
               topic={script?.title || ""}
+              vertical={vertical}
             />
           </div>
         </div>
@@ -626,7 +645,7 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
         <Caption seg={seg} frame={frame} vertical={vertical} />
       ) : null}
 
-      <TopBar label={labelFor(seg)} vertical={vertical} />
+      <TopBar label={labelFor(seg)} topic={script?.title || ""} vertical={vertical} />
 
       <div
         style={{
