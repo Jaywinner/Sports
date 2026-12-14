@@ -70,11 +70,17 @@ def duration(path):
         return 0.0
 
 
+def _ffmpeg(args):
+    try:
+        subprocess.run(args, check=True)
+    except FileNotFoundError:
+        sys.exit("ffmpeg is required on PATH (it normalises and mixes the take).")
+
+
 def normalise(src, target):
-    subprocess.run(
+    _ffmpeg(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
          "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", str(target)],
-        check=True,
     )
     return target
 
@@ -234,7 +240,7 @@ def estimate_timings(turns, total):
 
 def finish(src, target, total):
     """Phone-mic band limit plus a faint room bed, so it sounds recorded."""
-    subprocess.run(
+    _ffmpeg(
         [
             "ffmpeg", "-y", "-loglevel", "error",
             "-i", str(src),
@@ -249,7 +255,6 @@ def finish(src, target, total):
             "-map", "[out]", "-ar", "48000", "-ac", "1",
             "-c:a", "libmp3lame", "-b:a", "192k", str(target),
         ],
-        check=True,
     )
     return target
 
