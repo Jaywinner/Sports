@@ -1,18 +1,58 @@
-# UK NOW SPORT — Cloud Debate Newsroom
+# OFF THE RECORD — Football Debate Studio
 
 A sports-first, approval-gated video system. Every run collects the day's sport,
 writes a two-host argument, voices it with two distinct AI voices, and renders a
 "leaked phone footage" debate for YouTube plus a vertical Short of the spiciest
 exchange. It runs on free GitHub Actions, Netlify or Render.
 
+## Two ways to run it
+
+**The studio (recommended).** A modular engine with human approval points:
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env            # add GEMINI_API_KEY (and PEXELS_API_KEY if you have one)
+./run.sh                        # or: python main.py dashboard
+```
+
+Or from the command line:
+
+```bash
+python main.py --episode otr_001 --topic "Are United wasting money?" produce
+python main.py --episode otr_001 qc
+```
+
+Stages: research brief → script → Gemini audio → captions → timeline → footage
+→ Remotion render → quality control. Each stage records its own state in
+`episodes/<id>/state.json`, so a failed render can be retried without
+regenerating approved audio.
+
+**The daily pipeline.** `.github/workflows/daily.yml` still runs the original
+scheduled job (collect, write, voice, render, publish). `.github/workflows/studio.yml`
+runs the engine end to end on demand.
+
+## Layout
+
+```
+config/       branding, settings, voices      presenters/  character bible
+engine/       research, script, voice, captions, timeline, assets, render, qc
+dashboard/    Streamlit studio                tests/       engine + pipeline tests
+episodes/     one directory per episode       main.py      CLI entry point
+```
+
+Remotion renders the video and Gemini TTS speaks. Neither is replaceable here
+by design: the renderer is `engine/render.py`, the voice is `engine/voice.py`,
+and both are the only implementations.
+
 ## What this does
 
 - `pipeline/run.py` collects free sport RSS, ranks it, and asks Gemini to write a
   **debate**, not a bulletin: Danny (firebrand) versus Marcus (smug analyst), with
   interruptions, laughter and a verdict.
-- `scripts/generate_debate_audio.py` voices each turn with the right host voice,
-  splices non-verbal clips (laugh / scoff / sigh), overlaps interruptions, and
-  finishes with a phone-mic EQ and room tone so it sounds secretly recorded.
+- `engine/voice.py` renders the whole episode in one Gemini TTS call, with each
+  turn annotated with speaker and style, so the model handles turn-taking,
+  cross-talk and laughter. `scripts/generate_debate_audio.py` is the daily
+  pipeline's thin entry point onto the same engine.
 - Remotion renders the debate as a dim-room, handheld, timestamped "leak" with
   burned-in captions and live speaker plates. No faces, no lip-sync, no uncanny
   valley.

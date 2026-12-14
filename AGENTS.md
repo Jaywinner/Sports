@@ -13,8 +13,14 @@ turn-based two-host debate. Do not reintroduce the bulletin shape.
 ## Commands
 
 ```bash
-python -m py_compile pipeline/run.py scripts/*.py
-python -m unittest discover -s scripts -p 'test_*.py'
+python -m unittest discover -s tests -p 'test_*.py'      # engine
+python -m unittest discover -s scripts -p 'test_*.py'    # pipeline scripts
+python -m py_compile pipeline/run.py scripts/*.py engine/*.py
+
+# Studio (engine) — this is the production path
+python main.py --episode otr_001 --topic "..." produce --no-render
+python main.py --episode otr_001 qc
+python main.py dashboard
 
 node --check netlify/functions/api.mjs
 node --check server/index.mjs && node --check server/store.mjs && node --check shared/research.mjs
@@ -93,3 +99,25 @@ Remotion uses these timings verbatim; the word-count estimate is only a fallback
   audio. `remotion/public/narration-*.mp3` is generated, not source.
 - `docs/format-spec.md` is the creative bible for the show; keep it aligned with
   the prompt in `pipeline/run.py` and the styles in `generate_debate_audio.py`.
+
+## Studio engine (added)
+
+`engine/` is the production system; `pipeline/run.py` remains the RSS collector
+and Gemini writer that the engine wraps.
+
+- `engine/config.py` — YAML config + env overrides. Voice provider is Gemini and
+  the renderer is Remotion; do not swap either.
+- `engine/episode.py` — episode contract. `speaker` is authoritative. Validation
+  is blocking; `quality()` warnings are editorial and non-blocking.
+- `engine/script.py` — `from_writer_script` converts a/b into danny/marcus,
+  assigns sections/emotions/visual queries, and re-alternates speakers when the
+  model labels every turn with one name.
+- `engine/voice.py` — one interactions call per format. `render_turns` gives
+  per-turn WAVs for preview.
+- `engine/captions.py` — ASS. Never truncate caption text.
+- `engine/assets.py` — Pexels/Pixabay, optional. No key means no footage, never
+  a failed run.
+- `engine/qc.py` — blocking checks before an episode is called ready.
+
+Presenter ids are `danny` and `marcus` everywhere in the engine. Remotion props
+still use `a`/`b`, mapped in `engine/render.py`.
