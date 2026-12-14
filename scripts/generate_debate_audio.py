@@ -170,8 +170,7 @@ def _retry_delay(response, attempt):
     return min(90.0, max(MIN_INTERVAL, 6.0 * (2 ** attempt)))
 
 
-def _tts_request(body, target):
-    attempts = 6
+def _tts_request(body, target, attempts=6):
     for attempt in range(attempts):
         _pace()
         response = requests.post(
@@ -199,7 +198,7 @@ def _tts_request(body, target):
     raise TTSQuotaError("TTS retries exhausted")
 
 
-def tts_gemini(text, voice, style, target):
+def tts_gemini(text, voice, style, target, attempts=6):
     body = {
         "contents": [{"parts": [{"text": f"{style}\n\nSay exactly this:\n{text}"}]}],
         "generationConfig": {
@@ -209,7 +208,7 @@ def tts_gemini(text, voice, style, target):
             },
         },
     }
-    return _tts_request(body, target)
+    return _tts_request(body, target, attempts)
 
 
 def tts_gemini_multi(transcript, target):
@@ -312,7 +311,9 @@ def synth_clip(text, speaker, stage, provider, workdir, index):
             tts_gemini(spoken, voice, style, target)
         elif _laughs_ok and KEY:
             try:
-                tts_gemini(spoken, VOICE_A if speaker == "a" else VOICE_B, style, target)
+                tts_gemini(
+                    spoken, VOICE_A if speaker == "a" else VOICE_B, style, target, attempts=1
+                )
             except Exception as exc:  # noqa: BLE001 - laughs are a bonus, not a blocker
                 _laughs_ok = False
                 log(f"[warn] non-verbal clips disabled: {str(exc)[:80]}")
