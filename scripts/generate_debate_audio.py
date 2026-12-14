@@ -164,6 +164,9 @@ def write_audio(chunks, target):
     return target
 
 
+AUDIO_DEADLINE = 20 * 60
+
+
 def retry_delay(response, attempt):
     header = (response.headers.get("Retry-After") if response is not None else "") or ""
     try:
@@ -183,7 +186,7 @@ def synth_take(items, target, attempts=4):
                     INTERACTIONS,
                     headers={"x-goog-api-key": KEY, "Content-Type": "application/json"},
                     json=body,
-                    timeout=600,
+                    timeout=(15, 300),
                 )
             except Exception as exc:  # noqa: BLE001
                 last_error = f"{model}: {exc}"

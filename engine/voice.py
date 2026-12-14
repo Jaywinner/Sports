@@ -179,17 +179,30 @@ def extract_audio(data):
     return chunks
 
 
-def _post(body, attempts=4):
+CONNECT_TIMEOUT = 15
+READ_TIMEOUT = 300
+AUDIO_DEADLINE = 20 * 60
+
+
+def _post(body, attempts=3):
     last = "no attempt"
+    started = time.monotonic()
     for model in _models():
         body["model"] = model
         for attempt in range(attempts):
+            # A degraded endpoint used to hold the job for its whole hour: the
+            # read timeout alone was ten minutes and it was retried per model.
+            if time.monotonic() - started > AUDIO_DEADLINE:
+                sys.exit(
+                    f"Gemini TTS gave no audio within {AUDIO_DEADLINE // 60} minutes. "
+                    f"Last error: {last}"
+                )
             try:
                 response = requests.post(
                     ENDPOINT,
                     headers={"x-goog-api-key": _key(), "Content-Type": "application/json"},
                     json=body,
-                    timeout=600,
+                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
                 )
             except Exception as exc:  # noqa: BLE001
                 last = f"{model}: {exc}"
