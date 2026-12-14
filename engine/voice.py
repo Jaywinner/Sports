@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -59,15 +60,17 @@ def _key():
 
 
 def duration(path):
+    """Read media duration from ffmpeg itself; ffprobe is not always installed."""
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=nw=1:nk=1", str(path)],
-        capture_output=True, text=True, check=True,
-    ).stdout.strip()
-    try:
-        return float(out)
-    except ValueError:
+        ["ffmpeg", "-hide_banner", "-i", str(path)],
+        capture_output=True,
+        text=True,
+    ).stderr
+    match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", out)
+    if not match:
         return 0.0
+    hours, minutes, seconds = match.groups()
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
 
 
 def _ffmpeg(args):
@@ -238,25 +241,116 @@ def estimate_timings(turns, total):
     return out
 
 
-def finish(src, target, total):
-    """Phone-mic band limit plus a faint room bed, so it sounds recorded."""
+TARGET_LUFS = -14.0
+TRUE_PEAK = -1.5
+
+
+def _loudness(src):
+    """Measure integrated loudness so the second pass can land on target."""
+    result = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-nostats", "-i", str(src),
+            "-af", f"loudnorm=I={TARGET_LUFS}:TP={TRUE_PEAK}:LRA=11:print_format=json",
+            "-f", "null", "-",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    blob = result.stderr[result.stderr.rfind("{") : result.stderr.rfind("}") + 1]
+    try:
+        return json.loads(blob)
+    except ValueError:
+        return {}
+
+
+def master(src, target, total):
+    """Broadcast dialogue master.
+
+    Clean speech, not a phone call: gentle high-pass, mud cut, presence lift,
+    de-ess, light compression, then a two-pass loudness pass to -14 LUFS so the
+    upload is the same level as everything else on the platform.
+    """
+    staged = pathlib.Path(target).with_suffix(".staged.wav")
     _ffmpeg(
         [
             "ffmpeg", "-y", "-loglevel", "error",
             "-i", str(src),
             "-f", "lavfi", "-t", f"{max(total, 1.0):.3f}",
-            "-i", "anoisesrc=color=brown:amplitude=0.004:sample_rate=48000",
+            "-i", "anoisesrc=color=brown:amplitude=0.0012:sample_rate=48000",
             "-filter_complex",
-            "[0:a]highpass=f=180,lowpass=f=6800,"
-            "equalizer=f=2400:t=q:w=1.2:g=2,"
-            "acompressor=threshold=-18dB:ratio=3:attack=5:release=120,"
-            "alimiter=limit=0.95[speech];[1:a]volume=1.0[bed];"
-            "[speech][bed]amix=inputs=2:normalize=0[out]",
+            "[0:a]highpass=f=80,"
+            "equalizer=f=260:t=q:w=1.0:g=-1.5,"
+            "equalizer=f=3000:t=q:w=1.4:g=1.5,"
+            "equalizer=f=6500:t=q:w=2.0:g=-2.5,"
+            "acompressor=threshold=-20dB:ratio=2.5:attack=8:release=180:makeup=2,"
+            "alimiter=limit=0.90:level=disabled[speech];"
+            "[1:a]volume=1.0[bed];[speech][bed]amix=inputs=2:normalize=0[out]",
             "-map", "[out]", "-ar", "48000", "-ac", "1",
+            "-c:a", "pcm_s16le", str(staged),
+        ],
+    )
+
+    stats = _loudness(staged)
+    if stats:
+        loudnorm = (
+            f"loudnorm=I={TARGET_LUFS}:TP={TRUE_PEAK}:LRA=11:"
+            f"measured_I={stats['input_i']}:measured_TP={stats['input_tp']}:"
+            f"measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}:"
+            "linear=true:print_format=summary"
+        )
+    else:
+        loudnorm = f"loudnorm=I={TARGET_LUFS}:TP={TRUE_PEAK}:LRA=11"
+
+    _ffmpeg(
+        [
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-i", str(staged), "-af", loudnorm,
+            "-ar", "48000", "-ac", "1",
+            "-c:a", "pcm_s16le", str(staged.with_suffix(".lp.wav")),
+        ],
+    )
+
+    # Linear loudnorm under-shoots when it has to respect the true-peak ceiling,
+    # so trim the residual rather than shipping a quiet episode.
+    trimmed = staged.with_suffix(".lp.wav")
+    measured = _integrated(trimmed)
+    if measured is not None and abs(measured - TARGET_LUFS) > 0.4:
+        gain = TARGET_LUFS - measured
+        _ffmpeg(
+            [
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-i", str(trimmed),
+                "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=disabled",
+                "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", str(trimmed.with_suffix(".trim.wav")),
+            ],
+        )
+        trimmed = trimmed.with_suffix(".trim.wav")
+
+    _ffmpeg(
+        [
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-i", str(trimmed), "-ar", "48000", "-ac", "1",
             "-c:a", "libmp3lame", "-b:a", "192k", str(target),
         ],
     )
+    for leftover in pathlib.Path(target).parent.glob(f"{pathlib.Path(target).stem}.staged*"):
+        leftover.unlink(missing_ok=True)
+    for leftover in pathlib.Path(target).parent.glob(f"{pathlib.Path(target).stem}.lp*"):
+        leftover.unlink(missing_ok=True)
     return target
+
+
+def _integrated(path):
+    out = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+            "-af", "ebur128=framelog=quiet", "-f", "null", "-",
+        ],
+        capture_output=True,
+        text=True,
+    ).stderr
+    match = re.search(r"I:\s*(-?\d+\.\d+)\s*LUFS", out)
+    return float(match.group(1)) if match else None
 
 
 def render_take(turns, target_mp3, timings_path=None):
@@ -267,7 +361,7 @@ def render_take(turns, target_mp3, timings_path=None):
     total = duration(norm)
     if total < 5:
         sys.exit(f"TTS returned only {total:.1f}s of audio")
-    finish(norm, target_mp3, total)
+    master(norm, target_mp3, total)
     timings = {"total": round(duration(target_mp3), 3), "segments": estimate_timings(turns, total)}
     if timings_path:
         pathlib.Path(timings_path).write_text(

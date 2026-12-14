@@ -2,6 +2,7 @@
 
 import json
 import pathlib
+import re
 import subprocess
 
 
@@ -75,7 +76,31 @@ def check_audio(path, settings):
         warnings.append(f"{path.name}: could not measure peak level")
     elif peak > settings["qc"]["clip_ceiling_db"]:
         warnings.append(f"{path.name}: peak {peak:.1f} dB is close to clipping")
+
+    # Platforms normalise to -14 LUFS. An episode that arrives well under that
+    # plays back quiet next to everything else, which is a delivery fault, not
+    # a taste call.
+    loudness = _integrated(path)
+    target = float(settings["qc"].get("target_lufs", -14.0))
+    if loudness is None:
+        warnings.append(f"{path.name}: could not measure loudness")
+    elif abs(loudness - target) > 1.5:
+        problems.append(
+            f"{path.name}: integrated loudness {loudness:.1f} LUFS, target {target:.1f}"
+        )
     return problems, warnings
+
+
+def _integrated(path):
+    result = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+            "-af", "ebur128=framelog=quiet", "-f", "null", "-",
+        ],
+        capture_output=True, text=True,
+    )
+    match = re.search(r"I:\s*(-?\d+\.\d+)\s*LUFS", result.stderr)
+    return float(match.group(1)) if match else None
 
 
 def report(episode, checks, path=None):

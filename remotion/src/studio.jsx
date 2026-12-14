@@ -1,0 +1,527 @@
+import React from "react";
+import {
+  AbsoluteFill,
+  Audio,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+import {activeSegment} from "./timeline";
+import {
+  C,
+  FONT,
+  SHOTS,
+  easeOut,
+  lerp,
+  speakerColour,
+  speakerName,
+  wrapText,
+} from "./design";
+
+const SET_W = 1920;
+const SET_H = 1080;
+
+function Fonts() {
+  return (
+    <style>{`
+      @font-face {
+        font-family: 'Anton';
+        src: url(${staticFile("fonts/Anton-Regular.ttf")}) format('truetype');
+        font-display: block;
+      }
+      @font-face {
+        font-family: 'Inter';
+        src: url(${staticFile("fonts/InterVariable.woff2")}) format('woff2');
+        font-weight: 100 900;
+        font-display: block;
+      }
+    `}</style>
+  );
+}
+
+// The set carries light and depth only. Every word on screen lives in the
+// screen-space layer, so camera moves can never crop the typography.
+function StudioSet({frame, tint, active}) {
+  const t = frame / 30;
+  const sweep = ((t * 42) % 2600) - 700;
+
+  return (
+    <AbsoluteFill style={{backgroundColor: C.ink}}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 500,
+          background: "linear-gradient(180deg, #10141B 0%, #0B0E14 58%, #080A0E 100%)",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage:
+              "linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+            backgroundSize: "160px 100%",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(255,255,255,0.028) 0px, rgba(255,255,255,0.028) 1px, transparent 1px, transparent 4px)",
+            opacity: 0.6,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: sweep,
+            top: 0,
+            bottom: 0,
+            width: 520,
+            background: `linear-gradient(90deg, transparent, ${tint}18, transparent)`,
+            filter: "blur(40px)",
+          }}
+        />
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: 170,
+          width: 1560,
+          height: 600,
+          marginLeft: -750,
+          background: `radial-gradient(ellipse at 50% 78%, ${tint}2A 0%, ${tint}10 42%, transparent 72%)`,
+          filter: "blur(46px)",
+        }}
+      />
+
+      <div
+        style={{
+          position: "absolute",
+          left: "-15%",
+          right: "-15%",
+          top: 500,
+          height: 300,
+          background: "linear-gradient(180deg, #171C24 0%, #0E1117 42%, #080A0E 100%)",
+          transform: "perspective(700px) rotateX(66deg)",
+          transformOrigin: "top center",
+          boxShadow: `inset 0 26px 60px -30px ${tint}66`,
+        }}
+      />
+
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "linear-gradient(180deg, rgba(4,5,8,0.85) 0%, rgba(4,5,8,0.35) 26%, transparent 48%)",
+        }}
+      />
+
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 498,
+          height: 2,
+          background: `linear-gradient(90deg, transparent, ${tint}55, transparent)`,
+        }}
+      />
+
+      <div style={{position: "absolute", left: -40, right: -40, top: 620, bottom: 0}}>
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 70,
+            background: "linear-gradient(180deg, #2A323F 0%, #171C24 68%, #101419 100%)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: 68,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "linear-gradient(180deg, #0B0D12 0%, #050609 100%)",
+            boxShadow: "0 -22px 60px rgba(0,0,0,0.8)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: `linear-gradient(90deg, transparent, ${tint}bb, transparent)`,
+          }}
+        />
+      </div>
+
+      <MicStation cx={560} colour={C.danny} active={active === "a"} frame={frame} name="DANNY" />
+      <MicStation cx={1360} colour={C.marcus} active={active === "b"} frame={frame} name="MARCUS" />
+    </AbsoluteFill>
+  );
+}
+
+function MicStation({cx, colour, active, frame, name}) {
+  const bars = [0, 1, 2, 3, 4, 5, 6];
+  return (
+    <div style={{position: "absolute", left: cx, top: 0, width: 360, height: 1080, marginLeft: -180}}>
+      {/* base sits on the desk surface */}
+      <div
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: 664,
+          width: 156,
+          height: 20,
+          marginLeft: -78,
+          borderRadius: "50%",
+          background: "radial-gradient(ellipse at 50% 32%, #39414E, #0A0C11 76%)",
+          boxShadow: `0 6px 18px rgba(0,0,0,0.8), 0 0 30px ${colour}${active ? "3A" : "10"}`,
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: 588,
+          width: 5,
+          height: 80,
+          marginLeft: -2.5,
+          background: "linear-gradient(90deg, #0A0C11, #4E5766 46%, #0A0C11)",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: 500,
+          width: 56,
+          height: 96,
+          marginLeft: -28,
+          borderRadius: "50% 50% 42% 42%",
+          backgroundImage:
+            "repeating-linear-gradient(180deg, rgba(255,255,255,0.13) 0px, rgba(255,255,255,0.13) 1px, transparent 1px, transparent 5px)",
+          backgroundColor: "#1D232E",
+          boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.11), inset -8px 0 18px -8px ${colour}, 0 0 ${active ? 34 : 10}px ${colour}${active ? "55" : "14"}`,
+        }}
+      />
+    </div>
+  );
+}
+
+function TopBar({label, topic, vertical}) {
+  const s = vertical ? 1.2 : 1;
+  return (
+    <>
+      <div
+        style={{
+          position: "absolute",
+          top: 40 * s,
+          left: 56 * s,
+          display: "flex",
+          alignItems: "center",
+          gap: 13 * s,
+        }}
+      >
+        <div
+          style={{
+            width: 12 * s,
+            height: 12 * s,
+            borderRadius: 6 * s,
+            background: C.accent,
+          }}
+        />
+        <div
+          style={{
+            fontFamily: FONT.display,
+            fontSize: 26 * s,
+            letterSpacing: 3.2 * s,
+            color: C.paper,
+          }}
+        >
+          OFF THE RECORD
+        </div>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          top: 84 * s,
+          left: 56 * s,
+          width: vertical ? 900 : 620,
+          fontFamily: FONT.text,
+          fontWeight: 600,
+          fontSize: 17 * s,
+          lineHeight: 1.4,
+          letterSpacing: 0.2,
+          color: "rgba(247,245,242,0.40)",
+          textTransform: "uppercase",
+        }}
+      >
+        {topic}
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          top: 46 * s,
+          right: 56 * s,
+          fontFamily: FONT.text,
+          fontWeight: 700,
+          fontSize: 15 * s,
+          letterSpacing: 5 * s,
+          color: "rgba(247,245,242,0.52)",
+        }}
+      >
+        {label}
+      </div>
+    </>
+  );
+}
+
+function Caption({seg, frame, vertical}) {
+  const local = frame - seg.startFrame;
+  const enter = easeOut(local / 7);
+  const colour = speakerColour(seg.speaker);
+  const lines = wrapText(seg.text, vertical ? 22 : 46).slice(0, 2);
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: vertical ? 60 : 112,
+        right: vertical ? 60 : 112,
+        bottom: vertical ? 320 : 62,
+        opacity: enter,
+        transform: `translateY(${(1 - enter) * 14}px)`,
+      }}
+    >
+      <div style={{display: "flex", alignItems: "center", gap: 13, marginBottom: 13}}>
+        <div style={{width: 32, height: 4, background: colour, borderRadius: 2}} />
+        <div
+          style={{
+            fontFamily: FONT.text,
+            fontWeight: 800,
+            fontSize: vertical ? 23 : 20,
+            letterSpacing: 3.4,
+            color: colour,
+          }}
+        >
+          {speakerName(seg.speaker)}
+        </div>
+      </div>
+      {lines.map((line, i) => (
+        <div
+          key={i}
+          style={{
+            fontFamily: FONT.text,
+            fontWeight: 700,
+            fontSize: vertical ? 56 : 47,
+            lineHeight: 1.2,
+            letterSpacing: -0.5,
+            color: C.paper,
+          }}
+        >
+          {line}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Card({kicker, text, vertical, verdict}) {
+  const len = text.length;
+  const size = vertical
+    ? len > 130
+      ? 62
+      : len > 80
+        ? 74
+        : 92
+    : len > 130
+      ? 74
+      : len > 80
+        ? 92
+        : 112;
+  const lines = wrapText(text, vertical ? 20 : 30);
+
+  return (
+    <AbsoluteFill
+      style={{
+        background: verdict ? C.ink : C.accent,
+        justifyContent: "center",
+        padding: vertical ? "0 66px" : "0 170px",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: FONT.text,
+          fontWeight: 800,
+          fontSize: vertical ? 21 : 19,
+          letterSpacing: 6,
+          color: verdict ? C.accent : "rgba(10,11,14,0.6)",
+          marginBottom: 26,
+        }}
+      >
+        {kicker}
+      </div>
+      {lines.map((line, i) => (
+        <div
+          key={i}
+          style={{
+            fontFamily: FONT.display,
+            fontSize: size,
+            lineHeight: 0.99,
+            color: verdict ? C.paper : "#0A0B0E",
+            textTransform: "uppercase",
+          }}
+        >
+          {line}
+        </div>
+      ))}
+      {verdict ? <div style={{marginTop: 40, width: 110, height: 5, background: C.accent}} /> : null}
+    </AbsoluteFill>
+  );
+}
+
+const shotKey = (seg, index) => {
+  if (!seg) return "wide";
+  if (seg.kind === "cold_open" || seg.kind === "outro") return "wide";
+  if (index > 0 && index % 6 === 5) return "two";
+  return seg.speaker === "b" ? "singleB" : "singleA";
+};
+
+const labelFor = (seg) => {
+  if (!seg) return "";
+  if (seg.kind === "cold_open") return "THE HOOK";
+  if (seg.kind === "outro") return "THE VERDICT";
+  return "THE ARGUMENT";
+};
+
+export function StudioDebate({script, format, segments, audioAvailable}) {
+  const frame = useCurrentFrame();
+  const {fps, width, height} = useVideoConfig();
+  const vertical = format === "vertical";
+  const seconds = frame / fps;
+  const list = segments || [];
+  const seg = activeSegment(list, seconds);
+  const index = seg ? list.indexOf(seg) : 0;
+
+  const shot = shotKey(seg, index);
+  const prevSeg = index > 0 ? list[index - 1] : null;
+  const prevShot = prevSeg ? shotKey(prevSeg, index - 1) : "wide";
+  const k = easeOut((frame - (seg?.startFrame ?? 0)) / 11);
+  const cam = {
+    scale: lerp(SHOTS[prevShot].scale, SHOTS[shot].scale, k),
+    x: lerp(SHOTS[prevShot].x, SHOTS[shot].x, k),
+  };
+
+  const cover = vertical ? Math.max(width / SET_W, height / SET_H) : 1;
+  const focusShift = vertical && seg ? (seg.speaker === "b" ? 380 : -380) : 0;
+  const tint = seg ? speakerColour(seg.speaker) : C.accent;
+
+  const isCard = seg && (seg.kind === "cold_open" || seg.kind === "outro");
+  const cardOpacity = isCard
+    ? Math.min(
+        easeOut((frame - seg.startFrame) / 10),
+        interpolate(
+          frame - seg.startFrame,
+          [seg.durationFrames - 9, seg.durationFrames],
+          [1, 0],
+          {extrapolateLeft: "clamp", extrapolateRight: "clamp"}
+        )
+      )
+    : 0;
+
+  const end = list.reduce((m, s) => Math.max(m, s.start + s.duration), 0) + 0.6;
+  const progress = Math.min(seconds / Math.max(1, end), 1);
+
+  return (
+    <AbsoluteFill style={{backgroundColor: C.ink, fontFamily: FONT.text}}>
+      <Fonts />
+      {audioAvailable ? <Audio src={staticFile(`narration-${format}.mp3`)} /> : null}
+
+      <AbsoluteFill style={{overflow: "hidden"}}>
+        <div
+          style={{
+            position: "absolute",
+            width: SET_W,
+            height: SET_H,
+            left: (width - SET_W * cover) / 2,
+            top: (height - SET_H * cover) / 2,
+            transform: `scale(${cover})`,
+            transformOrigin: "top left",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              transform: `translateX(${(cam.x * SET_W + focusShift) * -1}px) scale(${cam.scale})`,
+              transformOrigin: "50% 54%",
+            }}
+          >
+            <StudioSet frame={frame} tint={tint} active={seg?.speaker} />
+          </div>
+        </div>
+      </AbsoluteFill>
+
+      {!vertical && (shot === "singleA" || shot === "singleB") ? (
+        <AbsoluteFill
+          style={{
+            background:
+              shot === "singleA"
+                ? "linear-gradient(90deg, transparent 54%, rgba(4,5,8,0.5) 100%)"
+                : "linear-gradient(270deg, transparent 54%, rgba(4,5,8,0.5) 100%)",
+            opacity: k,
+          }}
+        />
+      ) : null}
+
+      <AbsoluteFill
+        style={{
+          background:
+            "linear-gradient(180deg, transparent 72%, rgba(4,5,8,0.62) 90%, rgba(4,5,8,0.9) 100%)",
+        }}
+      />
+
+      {isCard ? (
+        <div style={{position: "absolute", inset: 0, opacity: cardOpacity}}>
+          <Card
+            kicker={seg.kind === "outro" ? "OFF THE RECORD" : "TODAY"}
+            text={seg.text}
+            vertical={vertical}
+            verdict={seg.kind === "outro"}
+          />
+        </div>
+      ) : seg ? (
+        <Caption seg={seg} frame={frame} vertical={vertical} />
+      ) : null}
+
+      <TopBar label={labelFor(seg)} topic={script?.title || ""} vertical={vertical} />
+
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          bottom: 0,
+          height: 4,
+          width: `${progress * 100}%`,
+          background: C.accent,
+        }}
+      />
+    </AbsoluteFill>
+  );
+}

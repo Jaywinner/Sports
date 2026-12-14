@@ -2,6 +2,7 @@ import React from "react";
 import {registerRoot, Composition, staticFile} from "remotion";
 import {getAudioDurationInSeconds} from "@remotion/media-utils";
 import {Debate, DebateThumbnail} from "./debate";
+import {StudioDebate} from "./studio";
 import {buildTimeline} from "./timeline";
 
 const FPS = 30;
@@ -68,6 +69,26 @@ const Root = () => (
     <Composition
       id="UKSportDebateShort"
       component={Debate}
+      durationInFrames={900}
+      fps={FPS}
+      width={1080}
+      height={1920}
+      defaultProps={{format: "vertical", script: SAMPLE}}
+      calculateMetadata={makeMetadata("vertical")}
+    />
+    <Composition
+      id="OTRStudio"
+      component={StudioDebate}
+      durationInFrames={1800}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      defaultProps={{format: "landscape", script: SAMPLE}}
+      calculateMetadata={makeMetadata("landscape")}
+    />
+    <Composition
+      id="OTRStudioShort"
+      component={StudioDebate}
       durationInFrames={900}
       fps={FPS}
       width={1080}

@@ -234,35 +234,11 @@ def estimate_timings(items, total):
 
 
 def finish(src, target, total):
-    """Phone-mic band limit plus a faint room bed, so it sounds recorded."""
-    if not PHONE_FX:
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
-             "-c:a", "libmp3lame", "-b:a", "192k", str(target)],
-            check=True,
-        )
-        return target
-    chain = (
-        "[0:a]highpass=f=180,lowpass=f=6800,"
-        "equalizer=f=2400:t=q:w=1.2:g=2,"
-        "acompressor=threshold=-18dB:ratio=3:attack=5:release=120,"
-        "alimiter=limit=0.95[speech];"
-        "[1:a]volume=1.0[bed];"
-        "[speech][bed]amix=inputs=2:normalize=0[out]"
-    )
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-loglevel", "error",
-            "-i", str(src),
-            "-f", "lavfi", "-t", f"{max(total, 1.0):.3f}",
-            "-i", "anoisesrc=color=brown:amplitude=0.004:sample_rate=48000",
-            "-filter_complex", chain, "-map", "[out]",
-            "-ar", "48000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "192k",
-            str(target),
-        ],
-        check=True,
-    )
-    return target
+    """Same broadcast master the studio engine uses."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+    from engine.voice import master
+
+    return master(src, target, total)
 
 
 def render(script, fmt):

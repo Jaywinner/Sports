@@ -38,4 +38,5 @@ qc:
   min_duration_seconds: 60
   max_duration_seconds: 1200
   max_silence_seconds: 3.0
+  target_lufs: -14.0
   clip_ceiling_db: -1.0
