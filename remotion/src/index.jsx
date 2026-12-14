@@ -57,26 +57,6 @@ const makeMetadata = (format) => async ({props}) => {
 const Root = () => (
   <>
     <Composition
-      id="UKSportDebate"
-      component={Debate}
-      durationInFrames={1800}
-      fps={FPS}
-      width={1920}
-      height={1080}
-      defaultProps={{format: "landscape", script: SAMPLE}}
-      calculateMetadata={makeMetadata("landscape")}
-    />
-    <Composition
-      id="UKSportDebateShort"
-      component={Debate}
-      durationInFrames={900}
-      fps={FPS}
-      width={1080}
-      height={1920}
-      defaultProps={{format: "vertical", script: SAMPLE}}
-      calculateMetadata={makeMetadata("vertical")}
-    />
-    <Composition
       id="OTRStudio"
       component={StudioDebate}
       durationInFrames={1800}

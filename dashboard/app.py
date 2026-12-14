@@ -163,7 +163,7 @@ with tabs[5]:
     if not episode:
         st.info("Load an episode first.")
     else:
-        st.write("Renderer: Remotion (UKSportDebate / UKSportDebateShort)")
+        st.write("Renderer: Remotion (OTRStudio / OTRStudioShort)")
         if st.button("Render video"):
             run = orchestrator.Episode(episode["episode_id"])
             with st.spinner("Rendering…"):

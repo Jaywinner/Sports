@@ -95,8 +95,8 @@ def render_episode(episode, out_dir, props_dir):
     long_props, short_props = write_props(episode, props_dir)
     out = pathlib.Path(out_dir)
     artefacts = {
-        "landscape": render("UKSportDebate", long_props, out / "landscape.mp4"),
-        "vertical": render("UKSportDebateShort", short_props, out / "vertical.mp4"),
+        "landscape": render("OTRStudio", long_props, out / "landscape.mp4"),
+        "vertical": render("OTRStudioShort", short_props, out / "vertical.mp4"),
         "thumbnail_landscape": still("UKSportThumbLandscape", long_props, out / "thumb-landscape.jpg"),
         "thumbnail_vertical": still("UKSportThumbVertical", short_props, out / "thumb-vertical.jpg"),
     }
