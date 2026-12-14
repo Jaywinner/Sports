@@ -95,6 +95,12 @@ def from_writer_script(raw, brief, episode_id="otr_001", fmt="long"):
             }
         )
 
+    if len(turns) > 1 and len({turn["speaker"] for turn in turns}) == 1:
+        # The model sometimes labels every turn with one name. The dialogue
+        # alternates, so trust the shape over the labels.
+        for index, turn in enumerate(turns):
+            turn["speaker"] = "danny" if index % 2 == 0 else "marcus"
+
     return {
         "episode_id": episode_id,
         "title": str(raw.get("title") or brief["topic"])[:120],

@@ -464,6 +464,9 @@ def normalise(raw, stories):
         return out
 
     turns = turn_list(raw.get("turns"), 40)
+    if len(turns) > 1 and len({turn["speaker"] for turn in turns}) == 1:
+        for index, turn in enumerate(turns):
+            turn["speaker"] = "a" if index % 2 == 0 else "b"
     short = turn_list(raw.get("short_turns"), 10)
     if not turns:
         return fallback_script(stories)

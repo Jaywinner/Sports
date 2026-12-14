@@ -95,6 +95,16 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(doc["turns"][1]["emotion"], "amused")
         self.assertEqual(episode_mod.validate(doc), [])
 
+    def test_single_label_is_corrected_to_alternate(self):
+        raw = {"title": "T", "turns": [
+            {"speaker": "Marcus", "text": "One."},
+            {"speaker": "Marcus", "text": "Two."},
+            {"speaker": "Marcus", "text": "Three."},
+        ]}
+        brief = {"topic": "T", "central_question": "Q?", "facts": []}
+        doc = script.from_writer_script(raw, brief)
+        self.assertEqual([t["speaker"] for t in doc["turns"]], ["danny", "marcus", "danny"])
+
     def test_visual_query_matches_transfer_story(self):
         self.assertIn("transfer", script.visual_query_for("United agree fee for striker"))
 
