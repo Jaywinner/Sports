@@ -76,6 +76,7 @@ jobs:
           DEBATE_INTERRUPT_OVERLAP: ${{ vars.DEBATE_INTERRUPT_OVERLAP }}
           DEBATE_PHONE_FX: ${{ vars.DEBATE_PHONE_FX }}
           GEMINI_TTS_MIN_INTERVAL: ${{ vars.GEMINI_TTS_MIN_INTERVAL }}
+          DEBATE_TTS_MODE: ${{ vars.DEBATE_TTS_MODE }}
         run: python scripts/generate_debate_audio.py
       - name: Install Remotion dependencies
         if: ${{ !inputs.upload_video_url }}

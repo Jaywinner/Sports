@@ -57,7 +57,7 @@ try:
     MIN_INTERVAL = float(os.environ.get("GEMINI_TTS_MIN_INTERVAL", "21"))
 except ValueError:
     MIN_INTERVAL = 21.0
-MODE = (os.environ.get("DEBATE_TTS_MODE") or "chunked").strip().lower()
+MODE = (os.environ.get("DEBATE_TTS_MODE") or "hybrid").strip().lower()
 try:
     CHUNK_TURNS = max(1, int(os.environ.get("DEBATE_CHUNK_TURNS", "4")))
 except ValueError:
@@ -294,15 +294,27 @@ def voice_for(speaker, provider):
     return VOICE_A if speaker == "a" else VOICE_B
 
 
+_laughs_ok = True
+
+
 def synth_clip(text, speaker, stage, provider, workdir, index):
+    global _laughs_ok
     voice = voice_for(speaker, provider)
     target = workdir / f"{index:03d}.wav"
     if stage in NON_VERBAL:
         style = f"{STYLE.get(speaker, '')} {NON_VERBAL[stage]}"
         spoken = text if stage == "laugh" and len(text) < 12 else "Ha ha ha."
-        if provider == "edge":
-            return None  # edge has no non-verbal control; skip the clip
-        tts_gemini(spoken, voice, style, target)
+        if provider == "gemini":
+            tts_gemini(spoken, voice, style, target)
+        elif _laughs_ok and KEY:
+            try:
+                tts_gemini(spoken, VOICE_A if speaker == "a" else VOICE_B, style, target)
+            except Exception as exc:  # noqa: BLE001 - laughs are a bonus, not a blocker
+                _laughs_ok = False
+                log(f"[warn] non-verbal clips disabled: {str(exc)[:80]}")
+                return None
+        else:
+            return None
     else:
         if provider == "edge":
             tts_edge(text, voice, target)
@@ -506,10 +518,15 @@ def main():
     full = json.loads((OUT / "script.json").read_text(encoding="utf-8"))
     short = json.loads((OUT / "script-short.json").read_text(encoding="utf-8"))
 
-    provider = "gemini" if KEY else "edge"
-    if provider == "edge":
+    if MODE == "hybrid" and KEY:
+        provider = "edge"
         ensure_edge()
-        log("[warn] GEMINI_API_KEY missing: using Edge voices, no laughter clips.")
+        log("[info] hybrid: Edge voices for speech, Gemini for laughter clips.")
+    else:
+        provider = "gemini" if KEY else "edge"
+        if provider == "edge":
+            ensure_edge()
+            log("[warn] GEMINI_API_KEY missing: using Edge voices, no laughter clips.")
 
     jobs = [("landscape", full), ("vertical", short)]
     while True:
