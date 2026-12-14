@@ -205,9 +205,9 @@ function WallScreen({frame, tint, topic, vertical}) {
       style={{
         position: "absolute",
         left: 340,
-        top: 66,
+        top: 120,
         width: 1240,
-        height: 404,
+        height: 350,
         borderRadius: 16,
         overflow: "hidden",
         background: "linear-gradient(168deg, #141924 0%, #0B0E14 62%, #080A0E 100%)",
