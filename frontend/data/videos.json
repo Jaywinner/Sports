@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-50112698058",
-    "title": "Alonso is Having a Laugh · Landscape · 17 December 2026, 17:41 UTC",
+    "id": "uk-sport-landscape-50162769314",
+    "title": "ALONSO IS DELUSIONAL · Landscape · 17 December 2026, 21:40 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-17T17:41:22+00:00",
+    "created_at": "2026-12-17T21:40:53+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50112698058.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50162769314.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=50112698058"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=50162769314"
   },
   {
-    "id": "uk-sport-vertical-50112698058",
-    "title": "Alonso is Having a Laugh · Short · 17 December 2026, 17:41 UTC",
+    "id": "uk-sport-vertical-50162769314",
+    "title": "ALONSO IS DELUSIONAL · Short · 17 December 2026, 21:40 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-17T17:41:22+00:00",
+    "created_at": "2026-12-17T21:40:53+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50112698058.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50162769314.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=50112698058"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=50162769314"
   }
 ]
