@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-50557884645",
-    "title": "McClaren’s Rotherham Disaster and Spurs Moaning · Landscape · 20 December 2026, 00:23 UTC",
+    "id": "uk-sport-landscape-50595112517",
+    "title": "McClaren Back In The Dugout? You’re Having A Laugh · Landscape · 20 December 2026, 07:24 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-20T00:23:23+00:00",
+    "created_at": "2026-12-20T07:24:50+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50557884645.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50595112517.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=50557884645"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=50595112517"
   },
   {
-    "id": "uk-sport-vertical-50557884645",
-    "title": "McClaren’s Rotherham Disaster and Spurs Moaning · Short · 20 December 2026, 00:23 UTC",
+    "id": "uk-sport-vertical-50595112517",
+    "title": "McClaren Back In The Dugout? You’re Having A Laugh · Short · 20 December 2026, 07:24 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-20T00:23:23+00:00",
+    "created_at": "2026-12-20T07:24:50+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50557884645.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50595112517.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=50557884645"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=50595112517"
   }
 ]
