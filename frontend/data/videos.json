@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-50755714222",
-    "title": "IPSWICH IN MELTDOWN · Landscape · 21 December 2026, 08:08 UTC",
+    "id": "uk-sport-landscape-50858239340",
+    "title": "Man Utd's January Nightmare · Landscape · 21 December 2026, 17:44 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-21T08:08:31+00:00",
+    "created_at": "2026-12-21T17:44:50+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50755714222.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50858239340.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=50755714222"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=50858239340"
   },
   {
-    "id": "uk-sport-vertical-50755714222",
-    "title": "IPSWICH IN MELTDOWN · Short · 21 December 2026, 08:08 UTC",
+    "id": "uk-sport-vertical-50858239340",
+    "title": "Man Utd's January Nightmare · Short · 21 December 2026, 17:44 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-21T08:08:31+00:00",
+    "created_at": "2026-12-21T17:44:50+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50755714222.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-50858239340.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=50755714222"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=50858239340"
   }
 ]
