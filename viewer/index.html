@@ -135,9 +135,9 @@ async function loadLatest() {
     if (!rows || !rows.length) throw new Error("no rows");
     const land = rows.find((r) => r.format === "landscape") || rows[0];
     const vert = rows.find((r) => r.format === "vertical") || land;
-    $("title").textContent = (land.title || "OFF THE RECORD").split("·")[0].trim();
-    $("meta").textContent =
-      ((land.title || "").split("·")[1] || "").trim() || "Latest edition";
+    const parts = (land.title || "").split("·").map((x) => x.trim());
+    $("title").textContent = parts[0] || "OFF THE RECORD";
+    $("meta").textContent = parts.slice(1).reverse().join(" · ") || "Latest edition";
     wide.src = land.media_url;
     wide.poster = `https://github.com/${REPO}/releases/download/latest/uk-sport-thumbnail-landscape.jpg`;
     tall.src = vert.media_url;
