@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-51063744659",
-    "title": "Unai Emery's Christmas Gift to Aston Villa · Landscape · 22 December 2026, 13:10 UTC",
+    "id": "uk-sport-landscape-51156646924",
+    "title": "Sam Kerr: Chelsea's Bizarre Homecoming · Landscape · 22 December 2026, 20:29 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-22T13:10:00+00:00",
+    "created_at": "2026-12-22T20:29:52+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51063744659.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51156646924.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=51063744659"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=51156646924"
   },
   {
-    "id": "uk-sport-vertical-51063744659",
-    "title": "Unai Emery's Christmas Gift to Aston Villa · Short · 22 December 2026, 13:10 UTC",
+    "id": "uk-sport-vertical-51156646924",
+    "title": "Sam Kerr: Chelsea's Bizarre Homecoming · Short · 22 December 2026, 20:29 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-22T13:10:00+00:00",
+    "created_at": "2026-12-22T20:29:52+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51063744659.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51156646924.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=51063744659"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=51156646924"
   }
 ]
