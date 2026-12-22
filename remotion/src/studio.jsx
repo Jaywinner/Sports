@@ -245,18 +245,20 @@ function WallScreen({frame, tint, topic, vertical}) {
           justifyContent: "center",
         }}
       >
-        <div
-          style={{
-            fontFamily: FONT.text,
-            fontWeight: 800,
-            fontSize: 19,
-            letterSpacing: 5.5,
-            color: tint,
-            marginBottom: 22,
-          }}
-        >
-          TODAY&rsquo;S DEBATE
-        </div>
+        {topic ? (
+          <div
+            style={{
+              fontFamily: FONT.text,
+              fontWeight: 800,
+              fontSize: 19,
+              letterSpacing: 5.5,
+              color: tint,
+              marginBottom: 22,
+            }}
+          >
+            TODAY&rsquo;S DEBATE
+          </div>
+        ) : null}
         {shown.map((line, i) => (
           <div
             key={i}
@@ -657,6 +659,90 @@ export function StudioDebate({script, format, segments, audioAvailable}) {
           background: C.accent,
         }}
       />
+    </AbsoluteFill>
+  );
+}
+
+// Thumbnail. The set is laid out at its native 1920x1080 and then scaled, so
+// every position inside it lands where it does in the show.
+export function StudioThumbnail({script, format}) {
+  const vertical = format === "vertical";
+  const title = (script?.thumbnail_text || script?.title || "OFF THE RECORD").toUpperCase();
+  const lines = wrapText(title, vertical ? 15 : 24).slice(0, 3);
+
+  // Slight overscan: the floor is lit for the show's crop, and its outer edge
+  // reads as a bright wedge if the whole plane is fitted into the poster.
+  const scale = vertical ? 0.98 : 0.75;
+  const boxW = SET_W * scale;
+  const boxH = SET_H * scale;
+  const frameW = vertical ? 1080 : 1280;
+  const left = -(boxW - frameW) / 2;
+  const top = vertical ? -60 : -(boxH - 720) / 2;
+
+  return (
+    <AbsoluteFill style={{backgroundColor: C.ink, overflow: "hidden"}}>
+      <Fonts />
+      <div
+        style={{
+          position: "absolute",
+          left,
+          top,
+          width: SET_W,
+          height: SET_H,
+          transform: `scale(${scale})`,
+          transformOrigin: "0 0",
+        }}
+      >
+        <StudioSet frame={0} tint={C.accent} active="a" topic="" vertical={false} />
+      </div>
+      <AbsoluteFill
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 40%, transparent 34%, rgba(4,5,8,0.78) 100%)",
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: vertical
+            ? "linear-gradient(180deg, transparent 34%, rgba(4,5,8,0.86) 54%, rgba(4,5,8,0.99) 64%)"
+            : "linear-gradient(180deg, transparent 44%, rgba(4,5,8,0.88) 70%, rgba(4,5,8,0.99) 100%)",
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          flexDirection: "column",
+          justifyContent: "flex-end",
+          padding: vertical ? "0 56px 190px" : "0 58px 44px",
+        }}
+      >
+        <div
+          style={{
+            fontFamily: FONT.text,
+            fontWeight: 800,
+            fontSize: vertical ? 26 : 19,
+            letterSpacing: 8,
+            color: C.accent,
+            marginBottom: vertical ? 26 : 12,
+          }}
+        >
+          OFF THE RECORD
+        </div>
+        {lines.map((line, i) => (
+          <div
+            key={i}
+            style={{
+              fontFamily: FONT.display,
+              fontSize: vertical ? 148 : 76,
+              lineHeight: 0.94,
+              letterSpacing: -0.5,
+              color: C.paper,
+              textShadow: "0 10px 46px rgba(0,0,0,0.9)",
+            }}
+          >
+            {line}
+          </div>
+        ))}
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 }

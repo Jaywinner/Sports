@@ -1,8 +1,7 @@
 import React from "react";
 import {registerRoot, Composition, staticFile} from "remotion";
 import {getAudioDurationInSeconds} from "@remotion/media-utils";
-import {Debate, DebateThumbnail} from "./debate";
-import {StudioDebate} from "./studio";
+import {StudioDebate, StudioThumbnail} from "./studio";
 import {buildTimeline} from "./timeline";
 
 const FPS = 30;
@@ -77,8 +76,8 @@ const Root = () => (
       calculateMetadata={makeMetadata("vertical")}
     />
     <Composition
-      id="UKSportThumbLandscape"
-      component={DebateThumbnail}
+      id="OTRThumbLandscape"
+      component={StudioThumbnail}
       durationInFrames={1}
       fps={FPS}
       width={1280}
@@ -86,8 +85,8 @@ const Root = () => (
       defaultProps={{format: "landscape", script: SAMPLE}}
     />
     <Composition
-      id="UKSportThumbVertical"
-      component={DebateThumbnail}
+      id="OTRThumbVertical"
+      component={StudioThumbnail}
       durationInFrames={1}
       fps={FPS}
       width={1080}

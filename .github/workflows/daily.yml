@@ -89,8 +89,8 @@ jobs:
         if: ${{ !inputs.upload_video_url }}
         working-directory: remotion
         run: |
-          npx remotion still src/index.jsx UKSportThumbLandscape out/uk-sport-thumbnail-landscape.jpg --props=../output/debate-props.json --image-format=jpeg --jpeg-quality=92
-          npx remotion still src/index.jsx UKSportThumbVertical out/uk-sport-thumbnail-vertical.jpg --props=../output/debate-short-props.json --image-format=jpeg --jpeg-quality=92
+          npx remotion still src/index.jsx OTRThumbLandscape out/uk-sport-thumbnail-landscape.jpg --props=../output/debate-props.json --image-format=jpeg --jpeg-quality=92
+          npx remotion still src/index.jsx OTRThumbVertical out/uk-sport-thumbnail-vertical.jpg --props=../output/debate-short-props.json --image-format=jpeg --jpeg-quality=92
       - name: Validate rendered videos
         if: ${{ !inputs.upload_video_url }}
         run: |
