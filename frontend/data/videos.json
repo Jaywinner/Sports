@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-51436276172",
-    "title": "BARRY'S BIG RISK AND CRICKET'S NIGHT OUT · Landscape · 23 December 2026, 21:11 UTC",
+    "id": "uk-sport-landscape-51487378180",
+    "title": "UNITED'S NUNEZ DISASTER · Landscape · 24 December 2026, 02:13 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-23T21:11:44+00:00",
+    "created_at": "2026-12-24T02:13:01+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51436276172.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51487378180.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=51436276172"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=51487378180"
   },
   {
-    "id": "uk-sport-vertical-51436276172",
-    "title": "BARRY'S BIG RISK AND CRICKET'S NIGHT OUT · Short · 23 December 2026, 21:11 UTC",
+    "id": "uk-sport-vertical-51487378180",
+    "title": "UNITED'S NUNEZ DISASTER · Short · 24 December 2026, 02:13 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-23T21:11:44+00:00",
+    "created_at": "2026-12-24T02:13:01+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51436276172.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51487378180.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=51436276172"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=51487378180"
   }
 ]
