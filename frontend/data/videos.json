@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-51717296525",
-    "title": "Ipswich Chaos and Moyes’ Everton Nightmare · Landscape · 25 December 2026, 03:43 UTC",
+    "id": "uk-sport-landscape-51775691939",
+    "title": "Moyes, Chaos, and England's Eye-Watering Week · Landscape · 25 December 2026, 11:26 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-25T03:43:40+00:00",
+    "created_at": "2026-12-25T11:26:39+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51717296525.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51775691939.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=51717296525"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=51775691939"
   },
   {
-    "id": "uk-sport-vertical-51717296525",
-    "title": "Ipswich Chaos and Moyes’ Everton Nightmare · Short · 25 December 2026, 03:43 UTC",
+    "id": "uk-sport-vertical-51775691939",
+    "title": "Moyes, Chaos, and England's Eye-Watering Week · Short · 25 December 2026, 11:26 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-25T03:43:40+00:00",
+    "created_at": "2026-12-25T11:26:39+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51717296525.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-51775691939.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=51717296525"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=51775691939"
   }
 ]
