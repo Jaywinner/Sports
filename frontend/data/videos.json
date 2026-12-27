@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-52125974667",
-    "title": "MOYESEY'S MELTDOWN AND VAR SHAMBLES · Landscape · 27 December 2026, 15:04 UTC",
+    "id": "uk-sport-landscape-52165230052",
+    "title": "Moyes Must Go And United Are Still Rubbish · Landscape · 27 December 2026, 20:25 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2026-12-27T15:04:34+00:00",
+    "created_at": "2026-12-27T20:25:23+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-52125974667.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-52165230052.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=52125974667"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=52165230052"
   },
   {
-    "id": "uk-sport-vertical-52125974667",
-    "title": "MOYESEY'S MELTDOWN AND VAR SHAMBLES · Short · 27 December 2026, 15:04 UTC",
+    "id": "uk-sport-vertical-52165230052",
+    "title": "Moyes Must Go And United Are Still Rubbish · Short · 27 December 2026, 20:25 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2026-12-27T15:04:34+00:00",
+    "created_at": "2026-12-27T20:25:23+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-52125974667.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-52165230052.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=52125974667"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=52165230052"
   }
 ]
