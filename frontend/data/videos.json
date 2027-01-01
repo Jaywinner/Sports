@@ -1,10 +1,10 @@
 [
   {
-    "id": "uk-sport-landscape-53148525019",
-    "title": "UNITED'S DELUSIONS AND POCH'S DEMANDS · Landscape · 1 January 2027, 14:11 UTC",
+    "id": "uk-sport-landscape-53200102678",
+    "title": "Burnley's Miracle and Alexis Sanchez's Exit · Landscape · 1 January 2027, 21:19 UTC",
     "format": "landscape",
     "status": "pending",
-    "created_at": "2027-01-01T14:11:54+00:00",
+    "created_at": "2027-01-01T21:19:32+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -15,16 +15,16 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-53148525019.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-53200102678.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=53148525019"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-landscape.mp4?v=53200102678"
   },
   {
-    "id": "uk-sport-vertical-53148525019",
-    "title": "UNITED'S DELUSIONS AND POCH'S DEMANDS · Short · 1 January 2027, 14:11 UTC",
+    "id": "uk-sport-vertical-53200102678",
+    "title": "Burnley's Miracle and Alexis Sanchez's Exit · Short · 1 January 2027, 21:19 UTC",
     "format": "vertical",
     "status": "pending",
-    "created_at": "2027-01-01T14:11:54+00:00",
+    "created_at": "2027-01-01T21:19:32+00:00",
     "youtube_url": "",
     "youtube_id": "",
     "youtube_title": "",
@@ -35,8 +35,8 @@
     "youtube_series_playlist_url": "",
     "youtube_shorts_playlist_url": "",
     "youtube_captions": false,
-    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-53148525019.json",
+    "metadata_url": "https://github.com/Jaywinner/Sports/releases/download/archive/uk-sport-metadata-53200102678.json",
     "source_summary": "AI-generated draft; review sources and footage before publication.",
-    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=53148525019"
+    "media_url": "https://github.com/Jaywinner/Sports/releases/download/latest/uk-sport-vertical.mp4?v=53200102678"
   }
 ]
